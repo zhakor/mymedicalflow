@@ -4,11 +4,13 @@ import { AlertTriangle, X } from 'lucide-react'
 
 interface DeleteConfirmProps {
   nome: string
+  /** Cosa si elimina insieme alla scheda e cosa resta. */
+  avvisi: string[]
   onConfirm: () => void
   onCancel: () => void
 }
 
-export function DeleteConfirm({ nome, onConfirm, onCancel }: DeleteConfirmProps) {
+export function DeleteConfirm({ nome, avvisi, onConfirm, onCancel }: DeleteConfirmProps) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') onCancel()
@@ -43,6 +45,11 @@ export function DeleteConfirm({ nome, onConfirm, onCancel }: DeleteConfirmProps)
             <br />
             Questa azione non può essere annullata.
           </p>
+          <ul className="list-disc pl-5 space-y-1.5 text-sm text-gray-600 dark:text-gray-400">
+            {avvisi.map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
 
           <div className="flex justify-end gap-3 pt-1">
             <Button variant="secondary" onClick={onCancel}>

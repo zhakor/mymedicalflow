@@ -5,6 +5,7 @@ import { AnimatePresence } from 'motion/react'
 import { Badge } from '@desktop/components/ui/Badge'
 import { Button } from '@desktop/components/ui/Button'
 import { pazienteService } from '@desktop/lib/pazienteService'
+import { avvisiEliminazione } from '@desktop/lib/eliminazionePaziente'
 import { appuntamentoService } from '@desktop/lib/appuntamentoService'
 import { fatturaService } from '@desktop/lib/fatturaService'
 import { servizioService } from '@desktop/lib/servizioService'
@@ -246,7 +247,12 @@ export function Cartella({ id }: { id: string }) {
             {p.firstName} {p.lastName}
           </span>
           ?
-          <span className="block text-red-500 text-xs mt-1">Questa azione non può essere annullata.</span>
+          <ul className="list-disc pl-4 mt-2 space-y-1">
+            {avvisiEliminazione(p).map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+          <span className="block text-red-500 text-xs mt-2">Questa azione non può essere annullata.</span>
         </Conferma>
       )}
       </AnimatePresence>

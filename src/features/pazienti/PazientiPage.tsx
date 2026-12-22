@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { usePazienteStore } from '../../stores/pazienteStore'
+import { avvisiEliminazione } from '../../lib/eliminazionePaziente'
 import { PazientiFilters } from './PazientiFilters'
 import { PazientiTable } from './PazientiTable'
 import { PazienteModal } from './PazienteModal'
@@ -173,6 +174,7 @@ export function PazientiPage() {
       {deletingPatient && (
         <DeleteConfirm
           nome={`${deletingPatient.firstName} ${deletingPatient.lastName}`}
+          avvisi={avvisiEliminazione(deletingPatient)}
           onConfirm={handleDeleteConfirm}
           onCancel={() => setDeletingPatient(null)}
         />

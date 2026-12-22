@@ -1,4 +1,5 @@
 import { storageService } from './storageService'
+import { appuntamentoService } from './appuntamentoService'
 import type {
   FixedSlot,
   Patient,
@@ -132,10 +133,15 @@ export const pazienteService = {
     return updated
   },
 
+  /**
+   * Elimina il paziente e tutti i suoi appuntamenti, che ne riportano nome e
+   * cognome. Le fatture restano: vanno conservate per gli obblighi fiscali.
+   */
   delete(id: string): boolean {
     const all = getAll()
     const filtered = all.filter((p) => p.id !== id)
     if (filtered.length === all.length) return false
+    appuntamentoService.deleteMany(appuntamentoService.getByPatientId(id).map((a) => a.id))
     saveAll(filtered)
     return true
   },

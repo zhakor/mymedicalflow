@@ -28,7 +28,7 @@ const MAX_BACKUP: usize = 5;
 
 // ─── Percorsi ─────────────────────────────────────────────────────────────────
 
-fn cartella_dati(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn cartella_dati(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     use tauri::Manager;
     let dir = app
         .path()
@@ -50,7 +50,7 @@ fn cartella_backup_locale(app: &tauri::AppHandle) -> Result<PathBuf, String> {
 
 /// Scrittura atomica: file temporaneo e poi rinomina, così un'interruzione
 /// non lascia mai un file troncato al posto di uno valido.
-fn scrivi_atomico(percorso: &Path, contenuto: &[u8]) -> Result<(), String> {
+pub(crate) fn scrivi_atomico(percorso: &Path, contenuto: &[u8]) -> Result<(), String> {
     let tmp = percorso.with_extension("tmp");
     std::fs::write(&tmp, contenuto)
         .map_err(|e| format!("scrittura di {}: {e}", percorso.display()))?;
@@ -401,7 +401,7 @@ pub struct BackupInfo {
     pub esterno: bool,
 }
 
-fn epoch_ms() -> u64 {
+pub(crate) fn epoch_ms() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)

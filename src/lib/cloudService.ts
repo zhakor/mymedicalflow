@@ -35,7 +35,7 @@ import { useNotificheStore } from '../stores/notificheStore'
 import { oggi } from './agendaService'
 import { fatturaService } from './fatturaService'
 import { aggiornaWord } from './wordFatturaService'
-import { codiceRecupero, creaCopiaOra } from './backupService'
+import { chiaveSincronizzazione, creaCopiaOra } from './backupService'
 import { sostituisciArchivio, storageService, suModificaUtente } from './storageService'
 import { useSincronizzazioneStore } from '../stores/sincronizzazioneStore'
 import { useProfiloStore } from '../stores/profiloStore'
@@ -184,7 +184,7 @@ export async function configuraSincronizzazione(
   const esito = await configuraDalDesktop({
     drive: new Drive({ token: tokenDrive }),
     registro: registroFirestore(avviaFirebase().db, account.uid),
-    chiave: await importaChiave(codiceInChiave(await codiceRecupero())),
+    chiave: await importaChiave(codiceInChiave(await chiaveSincronizzazione())),
     istanza,
     archivio: storageService.istantanea(),
     passo,
@@ -375,7 +375,7 @@ async function collegaMotore(): Promise<void> {
     const drive = new Drive({ token: tokenDrive })
     const cartelle = await drive.trovaStruttura(config.radice)
     if (!cartelle) throw new Error("La cartella MyMedicalFlow su Drive non c'è più: rifai la configurazione.")
-    const chiave = await importaChiave(codiceInChiave(await codiceRecupero()))
+    const chiave = await importaChiave(codiceInChiave(await chiaveSincronizzazione()))
     const statoIniziale = (await leggiBase()) ?? (await baseIniziale(drive, cartelle, chiave))
     const modello = drive.modello(cartelle)
 

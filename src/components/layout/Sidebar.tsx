@@ -4,6 +4,7 @@ import {
   Calendar,
   FileText,
   Calculator,
+  Lock,
   Settings,
   UserCircle,
 } from 'lucide-react'
@@ -12,6 +13,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { iconaWhite, iconaBlue, logoBlu, logoBianco } from '../../assets/logos'
 import { useProfiloStore } from '../../stores/profiloStore'
+import { useBloccoStore } from '../../stores/bloccoStore'
 import { versioneApp } from '../../lib/updaterService'
 
 export type NavRoute =
@@ -48,6 +50,7 @@ interface SidebarProps {
 export function Sidebar({ activeRoute, onNavigate, collapsed }: SidebarProps) {
   const profilo = useProfiloStore((s) => s.profilo)
   const fotoProfilo = profilo?.fotoProfilo
+  const { attivo: pinAttivo, blocca } = useBloccoStore()
   const [tooltip, setTooltip] = useState<{ label: string; y: number } | null>(null)
   const [versione, setVersione] = useState<string | null>(null)
 
@@ -130,6 +133,17 @@ export function Sidebar({ activeRoute, onNavigate, collapsed }: SidebarProps) {
 
       {/* Footer sidebar */}
       <div className={clsx('border-t border-gray-100 dark:border-gray-800', collapsed ? 'p-2' : 'p-4')}>
+        {pinAttivo && (
+          <button
+            onClick={blocca}
+            title="Blocca l'app"
+            aria-label="Blocca l'app"
+            className={clsx('nav-item w-full mb-2', collapsed ? 'justify-center' : 'text-left')}
+          >
+            <Lock size={20} className="flex-shrink-0" />
+            {!collapsed && <span>Blocca</span>}
+          </button>
+        )}
         {!collapsed && (
           <p className="text-xs text-gray-400 text-center">
             {versione ? `v${versione}` : ''} — MyMedicalFlow

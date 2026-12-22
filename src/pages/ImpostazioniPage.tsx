@@ -5,6 +5,7 @@ import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
 import { ProfiloFiscaleCard } from '../features/tasse/ProfiloFiscaleCard'
 import { ServiziCard } from '../features/impostazioni/ServiziCard'
+import { BloccoCard } from '../features/blocco/BloccoCard'
 import { CopieCard } from '../features/backup/CopieCard'
 import { AggiornamentiCard } from '../features/updater/AggiornamentiCard'
 import { SincronizzazioneCard } from '../features/sincronizzazione/SincronizzazioneCard'
@@ -282,6 +283,8 @@ export function ImpostazioniPage() {
       <ServiziCard onFeedback={showFeedback} />
 
       <ProfiloFiscaleCard />
+
+      <BloccoCard onFeedback={showFeedback} />
 
       <SincronizzazioneCard onFeedback={showFeedback} />
 

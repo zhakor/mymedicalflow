@@ -43,6 +43,7 @@ import { useImpostazioniStore } from '../stores/impostazioniStore'
 import { usePazienteStore } from '../stores/pazienteStore'
 import { useAppuntamentoStore } from '../stores/appuntamentoStore'
 import { useFatturaStore } from '../stores/fatturaStore'
+import { useTasseStore } from '../stores/tasseStore'
 
 // ─── Errori dal backend ──────────────────────────────────────────────────────
 
@@ -318,6 +319,7 @@ function ricaricaSchermate(): void {
   usePazienteStore.getState().loadPatients()
   useAppuntamentoStore.getState().loadAppointments()
   useFatturaStore.getState().loadInvoices()
+  useTasseStore.getState().carica()
 }
 
 async function leggiBase(): Promise<StatoSincronizzato | null> {

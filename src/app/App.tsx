@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useProfiloStore } from '../stores/profiloStore'
 import { useImpostazioniStore } from '../stores/impostazioniStore'
+import { useTasseStore } from '../stores/tasseStore'
 import { SplashScreen } from '../components/layout/SplashScreen'
 import { AppLayout } from '../components/layout/AppLayout'
 import { SetupPage } from '../pages/SetupPage'
@@ -11,6 +12,7 @@ import { ImpostazioniPage } from '../pages/ImpostazioniPage'
 import { PazientiPage } from '../pages/PazientiPage'
 import { AppuntamentiPage } from '../pages/AppuntamentiPage'
 import { FatturePage } from '../pages/FatturePage'
+import { TassePage } from '../pages/TassePage'
 import { ErroreAvvio } from '../components/layout/ErroreAvvio'
 import { RecuperoChiave } from '../components/layout/RecuperoChiave'
 import { AggiornamentoModal } from '../features/updater/AggiornamentoModal'
@@ -72,6 +74,7 @@ export default function App() {
 
       caricaImpostazioni()
       caricaProfilo()
+      useTasseStore.getState().carica()
 
       // Tema letto dopo il caricamento, non dal valore iniziale dello store
       applicaTema(useImpostazioniStore.getState().impostazioni.tema)
@@ -209,6 +212,8 @@ export default function App() {
         return <AppuntamentiPage />
       case 'fatture':
         return <FatturePage />
+      case 'tasse':
+        return <TassePage />
       case 'impostazioni':
         return <ImpostazioniPage />
       case 'profilo':

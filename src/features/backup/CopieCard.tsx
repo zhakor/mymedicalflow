@@ -23,6 +23,7 @@ import { useImpostazioniStore } from '../../stores/impostazioniStore'
 import { usePazienteStore } from '../../stores/pazienteStore'
 import { useAppuntamentoStore } from '../../stores/appuntamentoStore'
 import { useFatturaStore } from '../../stores/fatturaStore'
+import { useTasseStore } from '../../stores/tasseStore'
 import {
   AlertTriangle,
   Check,
@@ -98,6 +99,7 @@ function ricaricaStore() {
   usePazienteStore.getState().resetFilters()
   useAppuntamentoStore.getState().resetFilters()
   useFatturaStore.getState().resetFilters()
+  useTasseStore.getState().carica()
 }
 
 export function CopieCard({ onFeedback }: CopieCardProps) {

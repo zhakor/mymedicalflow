@@ -213,6 +213,17 @@ export const fatturaService = {
     return updated
   },
 
+  /** Completa la data di pagamento di più fatture con una sola scrittura. */
+  setDatePagamento(date: ReadonlyMap<string, string>): void {
+    const adesso = new Date().toISOString()
+    saveAll(
+      getAll().map((inv) => {
+        const dataPagamento = date.get(inv.id)
+        return dataPagamento ? { ...inv, dataPagamento, updatedAt: adesso } : inv
+      }),
+    )
+  },
+
   delete(id: string): boolean {
     const all = getAll()
     const filtered = all.filter((inv) => inv.id !== id)

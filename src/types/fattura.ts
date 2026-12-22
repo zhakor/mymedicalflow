@@ -51,6 +51,8 @@ export interface Invoice {
   stampDutyNumber?: string       // numero bollo (obbligatorio se stampDuty > 0)
   status: InvoiceStatus
   issueDate: string              // ISO date YYYY-MM-DD
+  /** Giorno dell'incasso: decide l'anno fiscale. Manca sulle fatture pagate prima della sezione Tasse. */
+  dataPagamento?: string
   invoiceType: InvoiceType
   generatedFile?: GeneratedInvoiceFile
   /**

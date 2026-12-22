@@ -1,6 +1,7 @@
 import type { InvoiceInput, InvoiceFilters } from '../../types/fattura'
 import { fatturaService } from '../../lib/fatturaService'
 import { validaCodiceFiscale } from '../../lib/validazioni'
+import { oggiIso } from '../../lib/esportaFatture'
 
 export interface InvoiceFormErrors {
   invoiceType?: string
@@ -13,6 +14,7 @@ export interface InvoiceFormErrors {
   amount?: string
   status?: string
   issueDate?: string
+  dataPagamento?: string
   stampDutyNumber?: string
 }
 
@@ -32,6 +34,10 @@ export function validateInvoice(
   if (!input.issueDate) errors.issueDate = 'La data di emissione è obbligatoria.'
 
   if (!input.status) errors.status = 'Lo stato è obbligatorio.'
+  if (input.status === 'pagata') {
+    if (!input.dataPagamento) errors.dataPagamento = 'La data di pagamento è obbligatoria.'
+    else if (input.dataPagamento > oggiIso()) errors.dataPagamento = 'La data di pagamento non può essere nel futuro.'
+  }
 
   if (input.amount === undefined || input.amount === null || isNaN(input.amount)) {
     errors.amount = "L'importo deve essere un numero valido."

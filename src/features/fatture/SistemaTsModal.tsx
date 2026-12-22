@@ -183,7 +183,7 @@ export function SistemaTsModal({ invoice, onClose, onAggiornato }: SistemaTsModa
           <SistemaTsSection
             dati={dati}
             onChange={setDati}
-            dataEmissione={fattura.issueDate}
+            dataEmissione={fattura.dataPagamento ?? fattura.issueDate}
             bloccaAttivazione={trasmessa}
           />
 

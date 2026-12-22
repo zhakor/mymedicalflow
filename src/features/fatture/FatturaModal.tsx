@@ -21,6 +21,7 @@ import { sistemaTsService } from '../../lib/sistemaTsService'
 import { emettiFatturaPc, numerazioneAutomatica } from '../../lib/cloudService'
 import { aggiornaWord } from '../../lib/wordFatturaService'
 import { FatturazioneOffline } from '../../sync/fatturazione'
+import { oggiIso } from '../../lib/esportaFatture'
 import type { DatiSistemaTs } from '../../types/sistemaTs'
 import type { Patient } from '../../types/paziente'
 
@@ -53,6 +54,7 @@ type FormState = {
   stampDutyNumber: string
   status: InvoiceStatus | ''
   issueDate: string
+  dataPagamento: string
   /** Assente quando la fattura non è soggetta a trasmissione al Sistema TS. */
   sistemaTs?: DatiSistemaTs
 }
@@ -70,6 +72,7 @@ const EMPTY_FORM: FormState = {
   stampDutyNumber: '',
   status: '',
   issueDate: '',
+  dataPagamento: '',
 }
 
 function invoiceToForm(inv: Invoice): FormState {
@@ -86,6 +89,7 @@ function invoiceToForm(inv: Invoice): FormState {
     stampDutyNumber: inv.stampDutyNumber ?? '',
     status: inv.status,
     issueDate: inv.issueDate,
+    dataPagamento: inv.dataPagamento ?? (inv.status === 'pagata' ? inv.sistemaTs?.dataPagamento : undefined) ?? '',
     sistemaTs: inv.sistemaTs,
   }
 }
@@ -180,6 +184,12 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
     }
   }
 
+  /** Segnandola pagata si propone una data: oggi, o l'emissione per una fattura nuova. */
+  function setStatus(value: string) {
+    set('status', value)
+    if (value === 'pagata' && !form.dataPagamento) set('dataPagamento', isEdit ? oggiIso() : form.issueDate)
+  }
+
   function setName(field: 'patientFirstName' | 'patientLastName', value: string) {
     userTypedName.current = true
     // Reset collegamento paziente se l'utente modifica il nome
@@ -222,6 +232,7 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
       stampDutyNumber: isElettronica ? undefined : (hasStampDuty ? form.stampDutyNumber.trim() || undefined : undefined),
       status: form.status as InvoiceStatus,
       issueDate: form.issueDate,
+      dataPagamento: form.status === 'pagata' ? form.dataPagamento || undefined : undefined,
       sistemaTs: form.sistemaTs,
       generatedFile: pendingGeneratedFile ?? undefined,
     }
@@ -372,6 +383,18 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
 
   const canGenerate = !!templateBase64 && !isElettronica
 
+  const campoPagamento = form.status === 'pagata' && (
+    <Input
+      label="Data di pagamento"
+      type="date"
+      required
+      value={form.dataPagamento}
+      onChange={(e) => set('dataPagamento', e.target.value)}
+      error={errors.dataPagamento}
+      hint="Il giorno in cui hai incassato: decide l'anno nella sezione Tasse."
+    />
+  )
+
   /**
    * Il Sistema TS identifica un documento con partita IVA, data di emissione,
    * dispositivo e numero. Una volta trasmesso, cambiare numero o data qui
@@ -489,9 +512,10 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
                     required
                     options={INVOICE_STATUS_OPTIONS}
                     value={form.status}
-                    onChange={(e) => set('status', e.target.value)}
+                    onChange={(e) => setStatus(e.target.value)}
                     error={errors.status}
                   />
+                  {campoPagamento}
                   <Input
                     label="Importo (€)"
                     required
@@ -554,9 +578,10 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
                     required
                     options={INVOICE_STATUS_OPTIONS}
                     value={form.status}
-                    onChange={(e) => set('status', e.target.value)}
+                    onChange={(e) => setStatus(e.target.value)}
                     error={errors.status}
                   />
+                  {campoPagamento}
                 </div>
 
                 {/* Paziente */}

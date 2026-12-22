@@ -3,6 +3,7 @@ import {
   Users,
   Calendar,
   FileText,
+  Calculator,
   Settings,
   UserCircle,
 } from 'lucide-react'
@@ -18,6 +19,7 @@ export type NavRoute =
   | 'pazienti'
   | 'appuntamenti'
   | 'fatture'
+  | 'tasse'
   | 'impostazioni'
   | 'profilo'
 
@@ -32,6 +34,7 @@ const navItems: NavItem[] = [
   { id: 'pazienti', label: 'Pazienti', icon: <Users size={20} /> },
   { id: 'appuntamenti', label: 'Appuntamenti', icon: <Calendar size={20} /> },
   { id: 'fatture', label: 'Fatture', icon: <FileText size={20} /> },
+  { id: 'tasse', label: 'Tasse', icon: <Calculator size={20} /> },
   { id: 'impostazioni', label: 'Impostazioni', icon: <Settings size={20} /> },
   { id: 'profilo', label: 'Profilo', icon: <UserCircle size={20} /> },
 ]

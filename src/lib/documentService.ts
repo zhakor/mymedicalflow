@@ -41,6 +41,8 @@ export interface DocTemplateData {
   bollo: string
   num_bollo: string
   totale_bollo_fattura: string
+  /** L'assistito si oppone all'invio al Sistema TS: va scritto sulla fattura. */
+  opposizione: boolean
 }
 
 function base64ToUint8Array(base64: string): Uint8Array {
@@ -88,7 +90,36 @@ export function buildTemplateData(invoice: Invoice, patient?: Patient | null): D
     bollo: formatAmount(invoice.stampDuty ?? 0),
     num_bollo: invoice.stampDutyNumber ?? '',
     totale_bollo_fattura: formatAmount(totale),
+    opposizione: invoice.sistemaTs?.opposizione ?? false,
   }
+}
+
+/** Annotazione dell'opposizione sul documento fiscale (art. 3, c. 2, lett. b, DM 31/7/2015). */
+export const TESTO_OPPOSIZIONE =
+  "L'assistito si oppone alla trasmissione dei propri dati al Sistema Tessera Sanitaria, ai sensi dell'art. 3 del DM 31 luglio 2015."
+
+const PARAGRAFO_OPPOSIZIONE = `<w:p><w:pPr><w:spacing w:before="240"/></w:pPr><w:r><w:t>${TESTO_OPPOSIZIONE}</w:t></w:r></w:p>`
+
+/** Mette o toglie l'annotazione in fondo al testo, senza toccare il resto. */
+function scriviOpposizione(zip: PizZip, presente: boolean): void {
+  const parte = zip.file(/^word\/document\d*\.xml$/)[0]
+  let xml = parte.asText().replace(PARAGRAFO_OPPOSIZIONE, '')
+  if (presente) {
+    // Dopo l'ultimo blocco: in fondo al corpo restano solo le impostazioni di pagina
+    const fine = Math.max(...['</w:p>', '</w:tbl>', '</w:sdt>'].map((t) => xml.lastIndexOf(t) + t.length))
+    xml = xml.slice(0, fine) + PARAGRAFO_OPPOSIZIONE + xml.slice(fine)
+  }
+  zip.file(parte.name, xml)
+}
+
+/**
+ * Come sopra, su un Word già generato. Non si rigenera dal modello: la data
+ * odierna cambierebbe la data della fattura.
+ */
+export function annotaOpposizione(docxBase64: string, presente: boolean): string {
+  const zip = new PizZip(base64ToUint8Array(docxBase64))
+  scriviOpposizione(zip, presente)
+  return zip.generate({ type: 'base64', compression: 'DEFLATE' })
 }
 
 /**
@@ -127,7 +158,10 @@ export function generateDocument(templateBase64: string, data: DocTemplateData):
     throw new Error(`Template non valido: ${details}`)
   }
 
-  const output = doc.getZip().generate({
+  const generato = doc.getZip() as PizZip
+  if (data.opposizione) scriviOpposizione(generato, true)
+
+  const output = generato.generate({
     type: 'base64',
     compression: 'DEFLATE',
   })

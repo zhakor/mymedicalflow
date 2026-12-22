@@ -20,6 +20,7 @@ export type Vista =
   | { tipo: 'appuntamento'; id?: string; data?: string; ora?: string; pazienteId?: string }
   | { tipo: 'fattura'; id?: string; pazienteId?: string }
   | { tipo: 'esporta-fatture'; filtri: InvoiceFilters }
+  | { tipo: 'esporta-paziente'; id: string }
 
 // ─── Stato ────────────────────────────────────────────────────────────────────
 

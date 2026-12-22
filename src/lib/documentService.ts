@@ -181,6 +181,42 @@ export async function pickDirectory(): Promise<string | null> {
   }
 }
 
+/**
+ * Chiede dove salvare e scrive il file. Restituisce il percorso, o null se si
+ * annulla. Nel browser di sviluppo lo scarica.
+ */
+export async function salvaConNome(contenuto: Uint8Array, nome: string, titolo: string): Promise<string | null> {
+  if (!isTauri()) {
+    const url = URL.createObjectURL(new Blob([contenuto as BlobPart]))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = nome
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 2000)
+    return nome
+  }
+  const estensione = nome.split('.').pop() ?? ''
+  const { save } = await import('@tauri-apps/plugin-dialog')
+  const percorso = await save({
+    title: titolo,
+    defaultPath: nome,
+    filters: [{ name: estensione.toUpperCase(), extensions: [estensione] }],
+  })
+  if (!percorso) return null
+  // La barra resta con la cartella: «D:» da sola non è la radice del disco
+  const taglio = Math.max(percorso.lastIndexOf('\\'), percorso.lastIndexOf('/')) + 1
+  let binario = ''
+  for (const b of contenuto) binario += String.fromCharCode(b)
+  const { invoke } = await import('@tauri-apps/api/core')
+  // Il comando dei Word scrive qualunque file; `open: false` lo salva soltanto
+  return invoke<string>('save_and_open_docx', {
+    fileName: percorso.slice(taglio),
+    base64Content: btoa(binario),
+    saveDir: percorso.slice(0, taglio),
+    open: false,
+  })
+}
+
 export async function downloadDocx(
   base64Content: string,
   fileName: string,

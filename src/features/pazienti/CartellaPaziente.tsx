@@ -15,8 +15,10 @@ import {
   Clock,
   MapPin,
   Eye,
+  FileDown,
   Repeat,
 } from 'lucide-react'
+import { EsportaPazienteModal } from './EsportaPazienteModal'
 import { useImpostazioniStore } from '../../stores/impostazioniStore'
 import { fatturaService } from '../../lib/fatturaService'
 import { appuntamentoService } from '../../lib/appuntamentoService'
@@ -91,6 +93,7 @@ export function CartellaPaziente({ patient, onBack }: CartellaPazienteProps) {
   )
 
   const [viewError, setViewError] = useState<string | null>(null)
+  const [esportando, setEsportando] = useState(false)
 
   async function handleViewFattura(inv: Invoice) {
     if (!inv.generatedFile) return
@@ -118,7 +121,13 @@ export function CartellaPaziente({ patient, onBack }: CartellaPazienteProps) {
             {nomeCompleto}
           </h2>
         </div>
+        <Button variant="secondary" size="sm" className="ml-auto" onClick={() => setEsportando(true)}>
+          <FileDown size={16} />
+          Esporta dati
+        </Button>
       </div>
+
+      {esportando && <EsportaPazienteModal paziente={patient} onClose={() => setEsportando(false)} />}
 
       {/* Dati anagrafici */}
       <Card>

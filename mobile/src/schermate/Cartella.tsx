@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Pencil, Trash2, Phone, MessageCircle, CalendarPlus, User, MapPin, Users, FileText, FilePlus, Calendar, Repeat } from 'lucide-react'
+import { Pencil, Trash2, Phone, MessageCircle, CalendarPlus, FileDown, User, MapPin, Users, FileText, FilePlus, Calendar, Repeat } from 'lucide-react'
 import { clsx } from 'clsx'
 import { AnimatePresence } from 'motion/react'
 import { Badge } from '@desktop/components/ui/Badge'
@@ -237,6 +237,10 @@ export function Cartella({ id }: { id: string }) {
             <FilePlus size={18} /> Nuova fattura
           </Button>
         </Sezione>
+
+        <Button variant="secondary" className="tocco w-full gap-2" onClick={() => apri({ tipo: 'esporta-paziente', id: p.id })}>
+          <FileDown size={18} /> Esporta i dati del paziente
+        </Button>
       </div>
 
       <AnimatePresence>

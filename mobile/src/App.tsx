@@ -14,6 +14,7 @@ import { Altro } from './schermate/Altro'
 import { Cartella } from './schermate/Cartella'
 import { ModuloPaziente } from './schermate/ModuloPaziente'
 import { ModuloAppuntamento } from './schermate/ModuloAppuntamento'
+import { EsportaFatture } from './schermate/EsportaFatture'
 import { ModuloFattura } from './schermate/ModuloFattura'
 import { Avvio, Errore, Offline } from './schermate/Avvisi'
 import { Accesso, AppBloccata, CodiceRecupero, LicenzaNonAttiva, ProponiBlocco, SenzaArchivio } from './schermate/Accesso'
@@ -76,6 +77,8 @@ function SchermataSovrapposta({ vista }: { vista: Vista }) {
       return <ModuloAppuntamento id={vista.id} data={vista.data} ora={vista.ora} pazienteId={vista.pazienteId} />
     case 'fattura':
       return <ModuloFattura id={vista.id} pazienteId={vista.pazienteId} />
+    case 'esporta-fatture':
+      return <EsportaFatture filtri={vista.filtri} />
   }
 }
 

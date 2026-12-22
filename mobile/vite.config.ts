@@ -50,7 +50,7 @@ export default defineConfig(({ mode }) => {
     // Preparate all'avvio del server: se Vite le scoprisse al primo caricamento
     // del telefono, ricompilerebbe a pagina aperta lasciandola a metà.
     optimizeDeps: {
-      include: ['react', 'react-dom', 'react-dom/client', 'motion/react', 'zustand', 'lucide-react', 'clsx', 'pizzip', 'docxtemplater', 'firebase/app', 'firebase/auth', 'firebase/firestore'],
+      include: ['react', 'react-dom', 'react-dom/client', 'motion/react', 'zustand', 'lucide-react', 'clsx', 'pizzip', 'docxtemplater', 'pdf-lib', 'firebase/app', 'firebase/auth', 'firebase/firestore'],
       esbuildOptions: { target: 'safari15' },
     },
     // JavaScript comprensibile anche dai Safari meno recenti (iOS 15+)

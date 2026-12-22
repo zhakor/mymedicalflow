@@ -11,6 +11,7 @@
  */
 
 import { create } from 'zustand'
+import type { InvoiceFilters } from '@desktop/types/fattura'
 import type { Scheda } from './componenti/Layout'
 
 export type Vista =
@@ -18,6 +19,7 @@ export type Vista =
   | { tipo: 'paziente'; id?: string }
   | { tipo: 'appuntamento'; id?: string; data?: string; ora?: string; pazienteId?: string }
   | { tipo: 'fattura'; id?: string; pazienteId?: string }
+  | { tipo: 'esporta-fatture'; filtri: InvoiceFilters }
 
 // ─── Stato ────────────────────────────────────────────────────────────────────
 

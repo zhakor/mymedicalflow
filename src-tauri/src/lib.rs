@@ -8,6 +8,7 @@ mod crypto;
 mod google;
 mod secure_store;
 pub mod sistema_ts;
+pub mod stampa;
 
 /// Normalizza un nome file proveniente dal frontend.
 ///
@@ -228,6 +229,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             save_and_open_docx,
             save_text_file,
+            stampa::stampa_pdf,
             secure_store_load,
             secure_store_save,
             sync_base_load,

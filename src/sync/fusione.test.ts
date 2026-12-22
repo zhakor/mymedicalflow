@@ -39,6 +39,21 @@ describe('fusione a tre vie', () => {
     expect(lista(archivio, 'pazienti').map((p) => p.id)).toEqual(['p1', 'p2', 'p4', 'p3'])
   })
 
+  it('porta i dati fiscali del PC anche se il telefono non li conosce', () => {
+    const anno = (id: string, accantonato: number) => ({ id, accantonato })
+    const fiscali = { profiloFiscale: JSON.stringify({ aperturaPiva: '2025-01-01' }), anniFiscali: JSON.stringify([anno('2025', 0)]) }
+    const remoto = { ...BASE, pazienti: arr(...lista(BASE, 'pazienti'), { id: 'p4', nome: 'Neri' }) }
+    expect(fondi(BASE, { ...BASE, ...fiscali }, remoto).archivio).toMatchObject(fiscali)
+
+    // Due PC che lavorano su anni diversi
+    const base = { ...BASE, ...fiscali }
+    const a = { ...base, anniFiscali: JSON.stringify([anno('2025', 0), anno('2026', 1)]) }
+    const b = { ...base, anniFiscali: JSON.stringify([anno('2025', 5)]) }
+    const { archivio, conflitti } = fondi(base, a, b)
+    expect(conflitti).toEqual([])
+    expect(JSON.parse(archivio.anniFiscali)).toEqual([anno('2025', 5), anno('2026', 1)])
+  })
+
   it('applica una cancellazione fatta su un solo dispositivo', () => {
     const locale = { ...BASE, pazienti: arr({ id: 'p2', nome: 'Bianchi' }) }
     const remoto = { ...BASE, pazienti: arr({ id: 'p1', nome: 'Rossi' }, { id: 'p2', nome: 'Bianchi' }, { id: 'p5' }) }

@@ -96,21 +96,28 @@ function chiaveNumero(invoiceNumber: string): { anno: number; progressivo: numbe
 // ─── Servizio fatture ─────────────────────────────────────────────────────────
 
 export const fatturaService = {
-  getInvoices(query: InvoiceQuery): PaginatedInvoices {
-    const { page, pageSize, filters = {} } = query
-    const all = getAll()
-    const filtered = all.filter((inv) => matchesFilters(inv, filters))
+  /** Tutte le fatture che rispettano i filtri, nell'ordine della tabella. */
+  getFiltered(filters: InvoiceFilters = {}): Invoice[] {
+    const filtered = getAll().filter((inv) => matchesFilters(inv, filters))
 
     // Ordine del registro: anno e progressivo decrescenti. Il numero viene
     // prima della data perché è l'ordine con cui le fatture sono state emesse;
     // una fattura retrodatata altrimenti comparirebbe fuori sequenza.
-    filtered.sort((a, b) => {
+    return filtered.sort((a, b) => {
       const ka = chiaveNumero(a.invoiceNumber)
       const kb = chiaveNumero(b.invoiceNumber)
       if (ka.anno !== kb.anno) return kb.anno - ka.anno
       if (ka.progressivo !== kb.progressivo) return kb.progressivo - ka.progressivo
-      return new Date(b.issueDate).getTime() - new Date(a.issueDate).getTime()
+      return (
+        new Date(b.issueDate).getTime() - new Date(a.issueDate).getTime() ||
+        a.id.localeCompare(b.id)
+      )
     })
+  },
+
+  getInvoices(query: InvoiceQuery): PaginatedInvoices {
+    const { page, pageSize, filters = {} } = query
+    const filtered = fatturaService.getFiltered(filters)
 
     const totalItems = filtered.length
     const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
@@ -204,6 +211,17 @@ export const fatturaService = {
     all[idx] = updated
     saveAll(all)
     return updated
+  },
+
+  /** Completa la data di pagamento di più fatture con una sola scrittura. */
+  setDatePagamento(date: ReadonlyMap<string, string>): void {
+    const adesso = new Date().toISOString()
+    saveAll(
+      getAll().map((inv) => {
+        const dataPagamento = date.get(inv.id)
+        return dataPagamento ? { ...inv, dataPagamento, updatedAt: adesso } : inv
+      }),
+    )
   },
 
   delete(id: string): boolean {

@@ -4,10 +4,12 @@
 use base64::{engine::general_purpose::STANDARD, Engine};
 use tauri::Manager;
 
+mod blocco;
 mod crypto;
 mod google;
 mod secure_store;
 pub mod sistema_ts;
+pub mod stampa;
 
 /// Normalizza un nome file proveniente dal frontend.
 ///
@@ -103,16 +105,19 @@ fn save_text_file(path: String, content: String) -> Result<String, String> {
 
 #[tauri::command]
 fn secure_store_load(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    blocco::richiedi_sbloccata(&app)?;
     secure_store::load(&app)
 }
 
 #[tauri::command]
 fn secure_store_save(app: tauri::AppHandle, data: String) -> Result<(), String> {
+    blocco::richiedi_aperta(&app)?;
     secure_store::save(&app, &data)
 }
 
 #[tauri::command]
 fn sync_base_load(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    blocco::richiedi_aperta(&app)?;
     secure_store::base_sync_load(&app)
 }
 
@@ -123,8 +128,18 @@ fn sync_base_save(app: tauri::AppHandle, data: Option<String>) -> Result<(), Str
 
 // ─── Codice di recupero ───────────────────────────────────────────────────────
 
+/// Il codice da mostrare all'utente: con il blocco attivo serve il PIN.
+#[tauri::command(async)]
+fn codice_recupero(app: tauri::AppHandle, pin: Option<String>) -> Result<String, String> {
+    blocco::richiedi_pin(&app, pin.as_deref())?;
+    secure_store::codice_recupero(&app)
+}
+
+/// La stessa chiave per cifrare la sincronizzazione, senza mostrarla: non
+/// chiede il PIN, ma l'app dev'essere stata sbloccata.
 #[tauri::command]
-fn codice_recupero(app: tauri::AppHandle) -> Result<String, String> {
+fn chiave_sincronizzazione(app: tauri::AppHandle) -> Result<String, String> {
+    blocco::richiedi_aperta(&app)?;
     secure_store::codice_recupero(&app)
 }
 
@@ -159,6 +174,7 @@ fn backup_apri(
     percorso: String,
     codice: Option<String>,
 ) -> Result<String, String> {
+    blocco::richiedi_sbloccata(&app)?;
     secure_store::apri_backup(&app, &percorso, codice.as_deref())
 }
 
@@ -228,11 +244,20 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             save_and_open_docx,
             save_text_file,
+            stampa::stampa_pdf,
             secure_store_load,
             secure_store_save,
             sync_base_load,
             sync_base_save,
             codice_recupero,
+            chiave_sincronizzazione,
+            blocco::blocco_stato,
+            blocco::blocco_attiva,
+            blocco::blocco_modifica,
+            blocco::blocco_disattiva,
+            blocco::blocco_sblocca,
+            blocco::blocco_recupera,
+            blocco::blocco_blocca,
             chiave_stato,
             chiave_recupera_da_codice,
             backup_elenca,

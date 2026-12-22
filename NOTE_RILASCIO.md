@@ -1,13 +1,14 @@
-MyMedicalFlow 1.0.0 porta l'app sul telefono e sincronizza i dati tra PC e telefono.
+MyMedicalFlow 1.1.0 aggiunge la sezione Tasse, il blocco con PIN e l'esportazione in PDF.
 
 Novità
-- App per il telefono: pazienti, cartelle, agenda e fatture anche fuori dallo studio, con Face ID.
-- Sincronizzazione con il tuo Google Drive: le modifiche fatte su un dispositivo arrivano sull'altro in pochi secondi. I dati viaggiano cifrati con il tuo codice di recupero.
-- Notifiche sul PC quando dal telefono aggiungi, modifichi o elimini un paziente, un appuntamento o una fattura.
-- Fatture senza connessione: il PC le salva in bozza e assegna il numero definitivo al ritorno della rete, aggiornando anche il documento Word.
-- Tema scuro rinnovato.
+- Tasse: stima di imposta, contributi e scadenze per chi è in regime forfettario con la Gestione Separata INPS (anni 2025 e 2026). È una stima: per la dichiarazione fai riferimento al tuo commercialista.
+- Blocco con PIN: si attiva da Impostazioni e protegge l'app all'apertura e quando resti lontano dal PC.
+- Esportazione delle fatture in PDF, con il riepilogo di compensi e bolli. I dati dei pazienti sono nascosti, a meno che tu non scelga di mostrarli.
+- Esportazione di tutti i dati di un paziente dalla sua cartella, in PDF o JSON.
+- Se un paziente si oppone all'invio al Sistema TS, la frase viene scritta anche in fondo al Word della fattura.
 
 Da sapere
-- All'avvio ti verrà chiesto di accedere con il tuo account Google per verificare l'abbonamento. L'accesso si ripete ogni 30 giorni; nel frattempo l'app funziona anche senza internet.
-- Per usare l'app sul telefono vai in Impostazioni → App mobile e sincronizzazione.
-- Le copie di sicurezza conservate sono ora le 5 più recenti.
+- Le fatture segnate come pagate ora chiedono la data di pagamento. Per quelle già registrate senza data puoi indicarla dalla sezione Tasse.
+- Eliminando un paziente si eliminano anche i suoi appuntamenti. Le fatture restano.
+- Prima di attivare il PIN conserva il codice di recupero: serve se lo dimentichi.
+- Se avevi già segnato un'opposizione, togli la spunta e salva, poi rimettila e salva: così la frase arriva sul Word.

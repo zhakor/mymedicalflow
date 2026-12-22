@@ -27,7 +27,7 @@
 <body>
 <main>
   <h1>Informativa privacy di MyMedicalFlow</h1>
-  <p class="data">Ultimo aggiornamento: 27 novembre 2026</p>
+  <p class="data">Ultimo aggiornamento: 22 dicembre 2026</p>
 
   <p>
     MyMedicalFlow è un gestionale per professionisti sanitari composto da un'applicazione per computer (desktop) e da
@@ -44,22 +44,38 @@
     <a href="mailto:aziendatestvivanet@gmail.com">aziendatestvivanet@gmail.com</a>.
   </p>
   <p>
-    Per i dati dei tuoi pazienti il titolare sei tu, in quanto professionista. MyMedicalFlow li conserva cifrati e non vi ha
-    accesso: lo sviluppatore non può leggerli in nessun momento.
+    Per i dati dei tuoi pazienti il titolare sei tu, in quanto professionista. L'archivio sta sul tuo computer e, se attivi la
+    sincronizzazione, sul tuo Google Drive: non passa da server dello sviluppatore, che non riceve né i dati né il codice di
+    recupero. Lo sviluppatore pubblica però il codice delle due applicazioni e i loro aggiornamenti.
+  </p>
+  <p>
+    Spetta a te informare i pazienti su come tratti i loro dati, compreso l'uso di Google Drive e l'invio delle spese al Sistema
+    Tessera Sanitaria.
   </p>
 
   <h2>I dati dei pazienti</h2>
+  <p>
+    L'archivio contiene anagrafica, contatti, note, appuntamenti e fatture dei pazienti e, per i minori, i dati di un genitore o
+    tutore. Comprende anche i tuoi dati professionali e fiscali.
+  </p>
   <ul>
-    <li>Sul computer i dati sono salvati in un archivio cifrato, protetto dal sistema operativo.</li>
+    <li>
+      Sul computer i dati sono salvati in un archivio cifrato. Su Windows la chiave è protetta dal tuo account: chi usa il
+      computer con il tuo account aperto può aprire l'app e vedere i dati.
+    </li>
     <li>
       Se attivi la sincronizzazione con il telefono, l'archivio viene cifrato sul tuo dispositivo (AES-256-GCM) con una chiave
-      ricavata dal tuo codice di recupero, e solo dopo viene salvato sul <strong>tuo</strong> Google Drive. Il codice di
-      recupero lo conosci solo tu: né Google né lo sviluppatore possono decifrare l'archivio.
+      ricavata dal tuo codice di recupero, e solo dopo viene salvato sul <strong>tuo</strong> Google Drive. Né Google né lo
+      sviluppatore ricevono il codice di recupero, che serve per decifrare l'archivio.
     </li>
     <li>
       Sul telefono i dati dei pazienti restano solo in memoria mentre l'app è aperta e non vengono salvati sul dispositivo.
-      Sul telefono restano soltanto le preferenze (tema, blocco con Face ID), identificativi tecnici e la chiave di cifratura,
-      custodita dal browser in modo che non possa essere estratta.
+      Sul telefono restano soltanto le preferenze (tema, blocco con Face ID), i dati dell'accesso con Google, identificativi
+      tecnici e la chiave di cifratura, custodita dal browser in modo che non possa essere estratta.
+    </li>
+    <li>
+      I documenti Word e PDF che salvi, esporti o condividi sono file normali, <strong>non cifrati</strong>: contengono dati dei
+      pazienti e da quel momento li custodisci tu.
     </li>
     <li>
       L'invio delle spese al Sistema Tessera Sanitaria avviene dal computer direttamente verso i servizi del Ministero, con
@@ -83,33 +99,84 @@
     vengono venduti e non sono usati per addestrare modelli di intelligenza artificiale.
   </p>
 
+  <h2>A cosa servono i dati del tuo account</h2>
+  <ul>
+    <li>
+      Email, profilo di base, licenza e riferimento all'archivio servono per darti accesso all'app e sincronizzare i dispositivi:
+      la base giuridica è l'esecuzione del servizio che chiedi (articolo 6, paragrafo 1, lettera b del Regolamento UE 2016/679).
+    </li>
+    <li>
+      I dati tecnici delle connessioni, come l'indirizzo IP, servono a proteggere i servizi da abusi e a distribuire gli
+      aggiornamenti: la base giuridica è il legittimo interesse alla sicurezza (articolo 6, paragrafo 1, lettera f).
+    </li>
+  </ul>
+  <p>
+    Nessuna legge ti obbliga a fornire questi dati, ma senza l'accesso con Google e una licenza attiva l'app non si apre. La
+    sincronizzazione con Google Drive è facoltativa. Non ci sono decisioni automatizzate né profilazione.
+  </p>
+
   <h2>Servizi usati</h2>
   <ul>
     <li>
-      <strong>Google Firebase</strong> (Authentication e Firestore, con i dati a Milano, regione europe-west8):
-      accesso con Google e un piccolo documento per account con il riferimento all'ultima versione dell'archivio (numero di
-      revisione, identificativo del file su Drive, identificativo casuale del dispositivo, data). Lì è conservata anche la
-      licenza d'uso (email, stato, scadenza). Non contiene dati di pazienti o fatture.
+      <strong>Firebase Authentication</strong> (Google): gestisce l'accesso con il tuo account Google e tratta email, profilo di
+      base, indirizzo IP e tipo di browser o dispositivo. Funziona <strong>solo da data center negli Stati Uniti</strong>.
+    </li>
+    <li>
+      <strong>Firestore</strong> (Google), con il database a Milano (regione europe-west8): un piccolo documento per account con
+      il riferimento all'ultima versione dell'archivio (numero di revisione, identificativo del file su Drive, identificativo
+      casuale del dispositivo, data) e la licenza d'uso (email, stato, scadenza). Non contiene dati di pazienti o fatture.
     </li>
     <li><strong>Google Drive</strong> del professionista: l'archivio cifrato e il modello Word delle fatture.</li>
     <li>
       <strong>Vercel</strong>: ospita i file dell'applicazione web. Come ogni servizio web può registrare dati tecnici delle
       richieste (per esempio l'indirizzo IP) per motivi di sicurezza.
     </li>
+    <li>
+      <strong>GitHub</strong>: distribuisce l'applicazione per computer e i suoi aggiornamenti. Quando l'app cerca un
+      aggiornamento o lo scarica, GitHub riceve l'indirizzo IP del computer.
+    </li>
   </ul>
   <p>L'app non usa strumenti di statistica, pubblicità o profilazione.</p>
 
-  <h2>Per quanto tempo</h2>
+  <h2>Trasferimenti fuori dall'Unione europea</h2>
   <p>
-    Su Google Drive restano l'archivio attuale e le 4 versioni precedenti; quelle più vecchie vengono eliminate
-    definitivamente. I dati dell'account restano finché la licenza è attiva e vengono cancellati su richiesta.
+    Google, Vercel e GitHub sono società statunitensi e possono trattare negli Stati Uniti i dati indicati sopra. Tutte e tre
+    dichiarano di aderire al Data Privacy Framework fra Unione europea e Stati Uniti, che la Commissione europea ha riconosciuto
+    con una decisione di adeguatezza, e di usare quando serve le clausole contrattuali tipo. Le garanzie si leggono nelle pagine
+    di <a href="https://policies.google.com/privacy/frameworks">Google</a>,
+    <a href="https://firebase.google.com/support/privacy">Firebase</a>,
+    <a href="https://vercel.com/legal/privacy-notice">Vercel</a> e
+    <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>.
   </p>
+
+  <h2>Per quanto tempo</h2>
+  <ul>
+    <li>
+      I dati dei pazienti restano finché non li elimini tu: l'app non li cancella da sola alla scadenza dei termini di legge.
+    </li>
+    <li>
+      Le copie di sicurezza sono al massimo 5 per ogni cartella scelta. Su Google Drive restano l'archivio attuale e le 4
+      versioni precedenti; quelle più vecchie vengono eliminate definitivamente. Un dato che elimini resta nelle copie già fatte
+      finché le nuove non le sostituiscono.
+    </li>
+    <li>
+      I dati dell'account restano finché la licenza è attiva e vengono cancellati su richiesta. Dopo la cancellazione, Google li
+      toglie dai propri sistemi e dalle copie di Firebase Authentication entro 180 giorni.
+    </li>
+    <li>
+      Firebase Authentication conserva gli indirizzi IP per alcune settimane. Per Vercel e GitHub valgono i tempi indicati nelle
+      loro informative.
+    </li>
+  </ul>
 
   <h2>I tuoi diritti</h2>
   <p>
     Puoi chiedere accesso, rettifica, cancellazione, limitazione e portabilità dei tuoi dati e opporti al trattamento
-    (articoli 15–22 del Regolamento UE 2016/679) scrivendo a <a href="mailto:aziendatestvivanet@gmail.com">aziendatestvivanet@gmail.com</a>. Puoi
-    revocare in qualsiasi momento l'accesso dell'app al tuo account dalla pagina
+    (articoli 15–22 del Regolamento UE 2016/679) scrivendo a <a href="mailto:aziendatestvivanet@gmail.com">aziendatestvivanet@gmail.com</a>. Riceverai
+    una risposta entro un mese. Se sei un paziente, rivolgiti al professionista che ti segue: lo sviluppatore non ha i tuoi dati.
+  </p>
+  <p>
+    Puoi revocare in qualsiasi momento l'accesso dell'app al tuo account dalla pagina
     <a href="https://myaccount.google.com/permissions">Permessi di terze parti</a> di Google. Hai anche il diritto di proporre
     reclamo al <a href="https://www.garanteprivacy.it">Garante per la protezione dei dati personali</a>.
   </p>

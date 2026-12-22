@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useProfiloStore } from '../stores/profiloStore'
 import { useImpostazioniStore } from '../stores/impostazioniStore'
+import { useTasseStore } from '../stores/tasseStore'
+import { useBloccoStore } from '../stores/bloccoStore'
 import { SplashScreen } from '../components/layout/SplashScreen'
 import { AppLayout } from '../components/layout/AppLayout'
 import { SetupPage } from '../pages/SetupPage'
@@ -11,8 +13,11 @@ import { ImpostazioniPage } from '../pages/ImpostazioniPage'
 import { PazientiPage } from '../pages/PazientiPage'
 import { AppuntamentiPage } from '../pages/AppuntamentiPage'
 import { FatturePage } from '../pages/FatturePage'
+import { TassePage } from '../pages/TassePage'
 import { ErroreAvvio } from '../components/layout/ErroreAvvio'
 import { RecuperoChiave } from '../components/layout/RecuperoChiave'
+import { SchermataBlocco } from '../features/blocco/SchermataBlocco'
+import { BloccoInattivita } from '../features/blocco/BloccoInattivita'
 import { AggiornamentoModal } from '../features/updater/AggiornamentoModal'
 import { inizializzaStorage } from '../lib/storageService'
 import { leggiPreferenze } from '../lib/backupService'
@@ -61,6 +66,14 @@ export default function App() {
           return
         }
 
+        // Con il PIN attivo il backend non legge l'archivio finché è bloccato
+        await useBloccoStore.getState().carica()
+        if (annullato) return
+        if (useBloccoStore.getState().bloccata) {
+          setStato('bloccata')
+          return
+        }
+
         await inizializzaStorage()
       } catch (err) {
         if (!annullato) {
@@ -72,6 +85,7 @@ export default function App() {
 
       caricaImpostazioni()
       caricaProfilo()
+      useTasseStore.getState().carica()
 
       // Tema letto dopo il caricamento, non dal valore iniziale dello store
       applicaTema(useImpostazioniStore.getState().impostazioni.tema)
@@ -178,6 +192,17 @@ export default function App() {
     )
   }
 
+  if (stato === 'bloccata') {
+    return (
+      <SchermataBlocco
+        onSbloccata={() => {
+          setStato('loading')
+          setTentativo((t) => t + 1)
+        }}
+      />
+    )
+  }
+
   if (stato === 'abbonamento') {
     return (
       <VerificaAbbonamento
@@ -209,6 +234,8 @@ export default function App() {
         return <AppuntamentiPage />
       case 'fatture':
         return <FatturePage />
+      case 'tasse':
+        return <TassePage />
       case 'impostazioni':
         return <ImpostazioniPage />
       case 'profilo':
@@ -224,6 +251,7 @@ export default function App() {
         {renderPage()}
       </AppLayout>
       <AggiornamentoModal />
+      <BloccoInattivita />
     </>
   )
 }

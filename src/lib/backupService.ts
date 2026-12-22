@@ -40,9 +40,17 @@ async function invoca<T>(cmd: string, args?: Record<string, unknown>): Promise<T
 
 // ─── Codice di recupero ───────────────────────────────────────────────────────
 
-/** Il codice che permette di rileggere le copie su un altro computer. */
-export async function codiceRecupero(): Promise<string> {
-  return invoca<string>('codice_recupero')
+/**
+ * Il codice che permette di rileggere le copie su un altro computer.
+ * Con il blocco attivo serve il PIN.
+ */
+export async function codiceRecupero(pin?: string): Promise<string> {
+  return invoca<string>('codice_recupero', { pin: pin ?? null })
+}
+
+/** La stessa chiave per la sincronizzazione, che non la mostra e non chiede il PIN. */
+export async function chiaveSincronizzazione(): Promise<string> {
+  return invoca<string>('chiave_sincronizzazione')
 }
 
 // ─── Preferenze ───────────────────────────────────────────────────────────────

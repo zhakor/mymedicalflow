@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
+import { CampoPin } from '../blocco/CampoPin'
 import { RipristinoConfirm } from './RipristinoConfirm'
 import {
   apriCopia,
@@ -23,6 +24,8 @@ import { useImpostazioniStore } from '../../stores/impostazioniStore'
 import { usePazienteStore } from '../../stores/pazienteStore'
 import { useAppuntamentoStore } from '../../stores/appuntamentoStore'
 import { useFatturaStore } from '../../stores/fatturaStore'
+import { useTasseStore } from '../../stores/tasseStore'
+import { useBloccoStore } from '../../stores/bloccoStore'
 import {
   AlertTriangle,
   Check,
@@ -98,6 +101,7 @@ function ricaricaStore() {
   usePazienteStore.getState().resetFilters()
   useAppuntamentoStore.getState().resetFilters()
   useFatturaStore.getState().resetFilters()
+  useTasseStore.getState().carica()
 }
 
 export function CopieCard({ onFeedback }: CopieCardProps) {
@@ -106,6 +110,9 @@ export function CopieCard({ onFeedback }: CopieCardProps) {
   const [suggerite, setSuggerite] = useState<string[]>([])
   const [codice, setCodice] = useState<string | null>(null)
   const [codiceVisibile, setCodiceVisibile] = useState(false)
+  const pinAttivo = useBloccoStore((s) => s.attivo)
+  const bloccata = useBloccoStore((s) => s.bloccata)
+  const [pin, setPin] = useState('')
   const [copiaInCorso, setCopiaInCorso] = useState(false)
 
   const [daRipristinare, setDaRipristinare] = useState<DaRipristinare | null>(null)
@@ -128,6 +135,14 @@ export function CopieCard({ onFeedback }: CopieCardProps) {
   useEffect(() => {
     aggiorna()
   }, [aggiorna])
+
+  // Quando l'app si blocca il codice non resta sullo schermo
+  useEffect(() => {
+    if (!bloccata) return
+    setCodice(null)
+    setCodiceVisibile(false)
+    setPin('')
+  }, [bloccata])
 
   // ─── Cartella di destinazione ───────────────────────────────────────────────
 
@@ -180,11 +195,13 @@ export function CopieCard({ onFeedback }: CopieCardProps) {
 
   async function mostraCodice() {
     try {
-      const c = await codiceRecupero()
+      const c = await codiceRecupero(pinAttivo ? pin : undefined)
       setCodice(c)
       setCodiceVisibile(true)
     } catch (err) {
       onFeedback(messaggioErrore(err), 'error')
+    } finally {
+      setPin('')
     }
   }
 
@@ -412,10 +429,21 @@ export function CopieCard({ onFeedback }: CopieCardProps) {
               </div>
             </div>
           ) : (
-            <Button variant="secondary" size="sm" onClick={mostraCodice}>
-              <KeyRound size={14} />
-              Mostra il codice
-            </Button>
+            <form
+              className="flex flex-wrap items-end gap-3"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void mostraCodice()
+              }}
+            >
+              {pinAttivo && (
+                <CampoPin id="pin-codice" label="PIN di blocco" value={pin} onChange={setPin} />
+              )}
+              <Button type="submit" variant="secondary" size="sm" disabled={pinAttivo && !pin}>
+                <KeyRound size={14} />
+                Mostra il codice
+              </Button>
+            </form>
           )}
         </div>
 

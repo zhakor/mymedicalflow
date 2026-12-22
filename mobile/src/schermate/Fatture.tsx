@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { FileText } from 'lucide-react'
+import { FileDown, FileText } from 'lucide-react'
 import { clsx } from 'clsx'
 import { fatturaService } from '@desktop/lib/fatturaService'
-import type { InvoiceStatus } from '@desktop/types/fattura'
+import type { InvoiceFilters, InvoiceStatus } from '@desktop/types/fattura'
 import { useDati } from '../dati/hooks'
 import { VoceFattura } from '../componenti/VoceFattura'
 import { PulsanteNuovo } from '../componenti/Campi'
@@ -19,22 +19,28 @@ export function Fatture() {
   useDati()
   const [stato, setStato] = useState<InvoiceStatus | ''>('')
   const [cerca, setCerca] = useState('')
-  const elenco = fatturaService.getInvoices({
-    page: 1,
-    pageSize: 10_000,
-    filters: { status: stato || undefined, patientLastName: cerca.trim() || undefined },
-  }).data
+  const filtri: InvoiceFilters = { status: stato || undefined, patientLastName: cerca.trim() || undefined }
+  const elenco = fatturaService.getFiltered(filtri)
 
   return (
     <div className="pb-6">
       <div className="sticky top-0 z-10 vetro-spesso border-0 border-b px-4 pt-3 pb-2 space-y-2">
-        <input
-          type="search"
-          value={cerca}
-          onChange={(e) => setCerca(e.target.value)}
-          placeholder="Cerca per cognome del paziente"
-          className="input-field text-base"
-        />
+        <div className="flex items-center gap-2">
+          <input
+            type="search"
+            value={cerca}
+            onChange={(e) => setCerca(e.target.value)}
+            placeholder="Cerca per cognome del paziente"
+            className="input-field text-base"
+          />
+          <button
+            onClick={() => apri({ tipo: 'esporta-fatture', filtri })}
+            aria-label="Esporta le fatture in PDF"
+            className="tocco shrink-0 flex items-center justify-center rounded-xl border border-white/70 dark:border-white/10 bg-white/60 dark:bg-white/[0.06] text-teal-700 dark:text-teal-300"
+          >
+            <FileDown size={20} />
+          </button>
+        </div>
         <div className="flex items-center gap-2">
           {FILTRI.map((f) => (
             <button

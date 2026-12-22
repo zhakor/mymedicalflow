@@ -7,9 +7,10 @@ import { FattureTable } from './FattureTable'
 import { FatturaModal } from './FatturaModal'
 import { SistemaTsModal } from './SistemaTsModal'
 import { DeleteInvoiceConfirm } from './DeleteInvoiceConfirm'
+import { EsportaPdfModal } from './EsportaPdfModal'
 import type { Invoice, InvoiceFilters } from '../../types/fattura'
 import { downloadDocx } from '../../lib/documentService'
-import { Plus } from 'lucide-react'
+import { FileDown, Plus } from 'lucide-react'
 import { clsx } from 'clsx'
 
 export function FatturePage() {
@@ -34,6 +35,7 @@ export function FatturePage() {
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null)
   const [deletingInvoice, setDeletingInvoice] = useState<Invoice | null>(null)
   const [sistemaTsInvoice, setSistemaTsInvoice] = useState<Invoice | null>(null)
+  const [esportaOpen, setEsportaOpen] = useState(false)
 
   useEffect(() => {
     loadInvoices()
@@ -118,15 +120,21 @@ export function FatturePage() {
             Gestione fatture
           </h2>
         </div>
-        <Button
-          onClick={() => {
-            setEditingInvoice(null)
-            setModalOpen(true)
-          }}
-        >
-          <Plus size={16} />
-          Aggiungi fattura
-        </Button>
+        <div className="flex items-center gap-3">
+          <Button variant="secondary" onClick={() => setEsportaOpen(true)}>
+            <FileDown size={16} />
+            Esporta PDF
+          </Button>
+          <Button
+            onClick={() => {
+              setEditingInvoice(null)
+              setModalOpen(true)
+            }}
+          >
+            <Plus size={16} />
+            Aggiungi fattura
+          </Button>
+        </div>
       </div>
 
       {/* Feedback */}
@@ -174,6 +182,19 @@ export function FatturePage() {
           invoice={sistemaTsInvoice}
           onClose={() => setSistemaTsInvoice(null)}
           onAggiornato={loadInvoices}
+        />
+      )}
+
+      {/* Export in PDF */}
+      {esportaOpen && (
+        <EsportaPdfModal
+          filtri={query.filters}
+          filtriAttivi={hasActiveFilters()}
+          onClose={() => setEsportaOpen(false)}
+          onEsportato={(message) => {
+            setEsportaOpen(false)
+            showFeedback(message)
+          }}
         />
       )}
 

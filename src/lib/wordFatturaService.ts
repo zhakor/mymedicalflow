@@ -7,7 +7,7 @@
  */
 
 import type { GeneratedInvoiceFile, Invoice } from '../types/fattura'
-import { buildTemplateData, downloadDocx, generateDocument } from './documentService'
+import { annotaOpposizione, buildTemplateData, downloadDocx, generateDocument } from './documentService'
 import { fatturaService } from './fatturaService'
 import { impostazioniService } from './impostazioniService'
 import { pazienteService } from './pazienteService'
@@ -23,6 +23,15 @@ export const nomeWord = (f: Pick<Invoice, 'invoiceNumber' | 'patientLastName'>) 
 /** Il Word allegato riporta un numero diverso da quello attuale della fattura. */
 export const wordDaAggiornare = (f: Invoice) =>
   f.invoiceType === 'cartacea' && !!f.generatedFile && !f.generatedFile.fileName.startsWith(prefisso(f.invoiceNumber))
+
+/**
+ * Il Word già generato con l'opposizione aggiunta o tolta. Null se la fattura
+ * non ha un Word: in quel caso l'annotazione si scrive a mano.
+ */
+export function wordConOpposizione(f: Invoice, opposizione: boolean): GeneratedInvoiceFile | null {
+  if (f.generatedFile?.mimeType !== DOCX) return null
+  return { ...f.generatedFile, fileBase64: annotaOpposizione(f.generatedFile.fileBase64, opposizione) }
+}
 
 /**
  * Rigenera il Word se il numero è cambiato. Restituisce true se l'ha fatto.

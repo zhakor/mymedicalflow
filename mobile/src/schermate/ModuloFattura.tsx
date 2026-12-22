@@ -60,6 +60,7 @@ interface Modulo {
   stampDutyNumber: string
   status: InvoiceStatus
   issueDate: string
+  dataPagamento: string
   /** Solo elettronica: PDF allegato facoltativo. */
   allegato: GeneratedInvoiceFile | null
 }
@@ -82,6 +83,7 @@ function moduloIniziale(pazienteId?: string): Modulo {
     stampDutyNumber: '',
     status: 'in_attesa',
     issueDate: oggi(),
+    dataPagamento: '',
     allegato: null,
   }
 }
@@ -99,6 +101,7 @@ function moduloDaFattura(f: Invoice): Modulo {
     stampDutyNumber: f.stampDutyNumber ?? '',
     status: f.status,
     issueDate: f.issueDate,
+    dataPagamento: f.dataPagamento ?? (f.status === 'pagata' ? f.sistemaTs?.dataPagamento : undefined) ?? '',
     allegato: f.invoiceType === 'elettronica' ? (f.generatedFile ?? null) : null,
   }
 }
@@ -173,6 +176,7 @@ export function ModuloFattura({ id, pazienteId }: { id?: string; pazienteId?: st
       stampDutyNumber: bollo > 0 ? form.stampDutyNumber.trim() || undefined : undefined,
       status: form.status,
       issueDate: form.issueDate,
+      dataPagamento: form.status === 'pagata' ? form.dataPagamento || undefined : undefined,
       generatedFile: elettronica ? (form.allegato ?? undefined) : undefined,
     }
   }
@@ -426,9 +430,23 @@ export function ModuloFattura({ id, pazienteId }: { id?: string; pazienteId?: st
                 { valore: 'in_attesa', etichetta: 'In attesa' },
                 { valore: 'pagata', etichetta: 'Pagata' },
               ]}
-              onCambia={(s) => imposta('status', s)}
+              onCambia={(s) => {
+                imposta('status', s)
+                if (s === 'pagata' && !form.dataPagamento) imposta('dataPagamento', modifica ? oggi() : form.issueDate)
+              }}
             />
           </div>
+          {form.status === 'pagata' && (
+            <Input
+              label="Data di pagamento"
+              type="date"
+              required
+              value={form.dataPagamento}
+              onChange={(e) => imposta('dataPagamento', e.target.value)}
+              error={errori.dataPagamento}
+              hint="Il giorno in cui hai incassato."
+            />
+          )}
         </Gruppo>
 
         {elettronica ? (

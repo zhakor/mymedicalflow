@@ -27,6 +27,8 @@ open = { version = "5", features = ["shellexecute-on-windows"] }
 # Cifratura di archivio e copie: AES-256-GCM con la chiave di installazione.
 # Il file resta apribile su qualsiasi computer che disponga del codice di recupero.
 aes-gcm = "0.10"
+# Impronta del PIN di blocco (src/blocco.rs)
+argon2 = "0.5"
 tauri-plugin-updater = "2.10.1"
 tauri-plugin-process = "2.3.1"
 log = "0.4.33"
@@ -45,3 +47,5 @@ windows = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Security_Cryptography",
 ] }
+# Stampa in PDF (vedi src/stampa.rs): stessa versione usata da Tauri
+webview2-com = "0.38"

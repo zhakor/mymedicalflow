@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import { Pencil, Trash2, Phone, MessageCircle, CalendarPlus, User, MapPin, Users, FileText, FilePlus, Calendar, Repeat } from 'lucide-react'
+import { Pencil, Trash2, Phone, MessageCircle, CalendarPlus, FileDown, User, MapPin, Users, FileText, FilePlus, Calendar, Repeat } from 'lucide-react'
 import { clsx } from 'clsx'
 import { AnimatePresence } from 'motion/react'
 import { Badge } from '@desktop/components/ui/Badge'
 import { Button } from '@desktop/components/ui/Button'
 import { pazienteService } from '@desktop/lib/pazienteService'
+import { avvisiEliminazione } from '@desktop/lib/eliminazionePaziente'
 import { appuntamentoService } from '@desktop/lib/appuntamentoService'
 import { fatturaService } from '@desktop/lib/fatturaService'
 import { servizioService } from '@desktop/lib/servizioService'
@@ -236,6 +237,10 @@ export function Cartella({ id }: { id: string }) {
             <FilePlus size={18} /> Nuova fattura
           </Button>
         </Sezione>
+
+        <Button variant="secondary" className="tocco w-full gap-2" onClick={() => apri({ tipo: 'esporta-paziente', id: p.id })}>
+          <FileDown size={18} /> Esporta i dati del paziente
+        </Button>
       </div>
 
       <AnimatePresence>
@@ -246,7 +251,12 @@ export function Cartella({ id }: { id: string }) {
             {p.firstName} {p.lastName}
           </span>
           ?
-          <span className="block text-red-500 text-xs mt-1">Questa azione non può essere annullata.</span>
+          <ul className="list-disc pl-4 mt-2 space-y-1">
+            {avvisiEliminazione(p).map((a) => (
+              <li key={a}>{a}</li>
+            ))}
+          </ul>
+          <span className="block text-red-500 text-xs mt-2">Questa azione non può essere annullata.</span>
         </Conferma>
       )}
       </AnimatePresence>

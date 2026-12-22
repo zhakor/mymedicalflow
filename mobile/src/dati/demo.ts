@@ -161,6 +161,7 @@ export function archivioDemo(): Archivio {
       stampDutyNumber: bollo ? `0123456789${n}` : undefined,
       status,
       issueDate: spostaGiorni(oggi(), giorni),
+      dataPagamento: status === 'pagata' ? spostaGiorni(oggi(), giorni) : undefined,
       invoiceType: tipo,
       createdAt: ADESSO,
       updatedAt: ADESSO,

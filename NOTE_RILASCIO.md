@@ -2,7 +2,7 @@ MyMedicalFlow 1.1.1 corregge i dati inviati al Sistema Tessera Sanitaria e la da
 
 Correzioni
 - Sistema TS: la natura IVA viene proposta in base al regime indicato in Tasse per l'anno della fattura, N2.2 per il forfettario e N4 per l'ordinario. Sulle fatture non ancora inviate con un'IVA diversa compare un avviso con il pulsante per correggerla.
-- Sistema TS: se una variazione o una cancellazione non riesce, la fattura resta segnata come inviata e puoi riprovare.
+- Sistema TS: se una variazione o una cancellazione non riesce, l'app ricorda che la fattura è ancora sul Sistema TS e puoi riprovare.
 - Sistema TS: se un invio resta senza risposta certa, l'app ti avvisa di controllare sul portale prima di ripeterlo.
 - Sistema TS: corrette le descrizioni dei tipi di spesa AS, SR e AD.
 - Fattura Word: al posto di [data_odierna] viene scritta la data di emissione, non più il giorno in cui generi il file. Il tuo modello non va modificato.

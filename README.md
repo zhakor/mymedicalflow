@@ -1,8 +1,8 @@
-# MyMedicalFlow - [BETA]
+# MyMedicalFlow
 
-Gestionale medico desktop **offline** per professionisti sanitari.
+Gestionale per professionisti sanitari: app desktop per Windows, con un'app per il telefono collegata.
 
-Tutti i dati vengono salvati localmente sul tuo dispositivo. Nessuna connessione internet richiesta.
+I dati restano in un archivio cifrato sul tuo computer. Internet serve per verificare l'abbonamento, per gli invii al Sistema Tessera Sanitaria, per gli aggiornamenti e, se la attivi, per la sincronizzazione con il telefono.
 
 ![MyMedicalFlow](docs/copertina_app.png)
 
@@ -12,49 +12,62 @@ Tutti i dati vengono salvati localmente sul tuo dispositivo. Nessuna connessione
 
 [![Ultima versione](https://img.shields.io/github/v/release/zhakor/mymedicalflow?label=ultima%20versione)](https://github.com/zhakor/mymedicalflow/releases/latest)
 
-Scarica sempre l'ultima versione dalla pagina **[Releases](https://github.com/zhakor/mymedicalflow/releases/latest)** (link e badge puntano automaticamente all'ultima release pubblicata, senza bisogno di aggiornare questo file):
+Scarica l'ultima versione dalla pagina **[Releases](https://github.com/zhakor/mymedicalflow/releases/latest)**:
 
 | File | Tipo | Piattaforma |
 |---|---|---|
-| `MyMedicalFlow_x64_en-US.msi` | Installer MSI | Windows 64-bit |
-| `MyMedicalFlow_x64-setup.exe` | Installer NSIS (.exe) | Windows 64-bit |
+| `MyMedicalFlow_<versione>_x64-setup.exe` | Installer NSIS (.exe) | Windows 64-bit |
+| `MyMedicalFlow_<versione>_x64_en-US.msi` | Installer MSI | Windows 64-bit |
 
-> Per costruire l'installer localmente vedi la sezione [Build installer](#build-installer).
+Chi ha già l'app installata riceve la proposta di aggiornamento all'avvio.
+
+All'avvio l'app chiede l'accesso con un account Google abilitato. La verifica vale 30 giorni: in quel periodo l'app funziona anche senza internet.
 
 ---
 
 ## Funzionalità
 
-- Profilo professionista con partita IVA e foto
-- Impostazioni tema chiaro/scuro
-- Template fatture `.docx`
-- Funzionamento completamente offline
+- **Pazienti**: anagrafica, cartella, giorno fisso, esportazione di tutti i dati in PDF o JSON
+- **Appuntamenti**: calendario, serie settimanali, presenze, servizi personalizzati
+- **Fatture**: cartacee, generate in Word dal tuo modello, ed elettroniche, con il PDF allegato; elenco esportabile in PDF
+- **Sistema Tessera Sanitaria**: invio, variazione e cancellazione delle spese (solo dal PC)
+- **Tasse**: stima di imposta, contributi e scadenze per il forfettario in Gestione Separata INPS (vedi [docs/TASSE.md](docs/TASSE.md)). È una stima, non sostituisce il commercialista
+- **App per il telefono**: pazienti, agenda e fatture, sincronizzati tramite il tuo Google Drive
+- **Sicurezza**: archivio cifrato, blocco con PIN, copie di sicurezza cifrate, codice di recupero
+- Tema chiaro e scuro
 
 ---
 
-## Requisiti
+## Dove stanno i dati
 
-### Windows
-
-| Strumento | Versione minima | Download |
-|---|---|---|
-| Node.js | 18 | https://nodejs.org |
-| Rust + Cargo | stabile | https://rustup.rs |
-| Visual Studio Build Tools | 2019+ | https://visualstudio.microsoft.com/visual-cpp-build-tools/ |
-
-> Durante l'installazione di Visual Studio Build Tools seleziona il workload **"Sviluppo di applicazioni desktop con C++"**.
-
-### macOS
-
-| Strumento | Download |
+| Dato | Dove |
 |---|---|
-| Node.js ≥ 18 | https://nodejs.org |
-| Rust + Cargo | https://rustup.rs |
-| Xcode Command Line Tools | `xcode-select --install` |
+| Pazienti, appuntamenti, fatture, dati fiscali | Archivio cifrato (AES-256-GCM) nella cartella dati dell'app |
+| Copie di sicurezza | File `.mmfbak` cifrati; restano le 5 più recenti per destinazione |
+| Credenziali del Sistema TS | Portachiavi del sistema operativo, mai nell'archivio né nelle copie |
+| Archivio sincronizzato (facoltativo) | Google Drive del professionista, cifrato |
+| Modello Word, se la sincronizzazione è attiva | Google Drive del professionista, **non cifrato** |
+| Licenza e puntatore all'ultima versione dell'archivio | Firestore: nessun dato di pazienti o fatture |
+
+> **Conserva il codice di recupero fuori dal PC.** È l'unico modo per aprire le copie su un altro computer: se lo perdi e il PC si guasta, i dati non sono recuperabili.
 
 ---
 
-## Installazione
+## Sviluppo
+
+### Requisiti
+
+| Strumento | Versione | Download |
+|---|---|---|
+| Node.js | 20 o successiva | https://nodejs.org |
+| Rust + Cargo | stabile | https://rustup.rs |
+| Visual Studio Build Tools | 2019 o successiva | https://visualstudio.microsoft.com/visual-cpp-build-tools/ |
+
+Durante l'installazione di Visual Studio Build Tools seleziona **"Sviluppo di applicazioni desktop con C++"**.
+
+Gli installer vengono prodotti e distribuiti solo per Windows.
+
+### Avvio
 
 ```bash
 git clone https://github.com/zhakor/mymedicalflow.git
@@ -62,27 +75,21 @@ cd mymedicalflow
 npm install
 ```
 
----
+| Comando | Cosa fa |
+|---|---|
+| `npm run dev` | App desktop nel browser, senza la parte nativa e senza accesso Google |
+| `npm run tauri:dev` | App desktop nella sua finestra |
+| `npm run mobile:dev` | App del telefono con dati di esempio, su `http://localhost:5180` |
+| `npm test` | Test TypeScript |
+| `npm run test:firestore` | Test delle regole Firestore, con l'emulatore (serve Java) |
+| `cargo test --manifest-path src-tauri/Cargo.toml --lib` | Test Rust |
+| `npm run tauri:build` | Installer, in `src-tauri/target/release/bundle/` |
 
-## Avvio in sviluppo
+### Configurazione
 
-```bash
-# Solo browser
-npm run dev
+La build di produzione si ferma se mancano questi valori, da mettere in `.env.local` nella radice (escluso da git) o nei secrets della pipeline:
 
-# App desktop con Tauri
-npm run tauri:dev
-```
-
----
-
-## Build installer
-
-```bash
-npm run tauri:build
-```
-
-L'installer viene generato in `src-tauri/target/release/bundle/`.
+`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `VITE_GOOGLE_CLIENT_ID_DESKTOP`, `GOOGLE_CLIENT_SECRET_DESKTOP`
 
 ---
 
@@ -92,22 +99,24 @@ L'installer viene generato in `src-tauri/target/release/bundle/`.
    vedono nella finestra di aggiornamento dell'app: scrivilo come testo semplice,
    con elenchi `- ` o `• `, senza titoli `#` né grassetti `**`, che l'app
    mostrerebbe come simboli.
-2. Lancia `npm run release -- 0.7.0` (prima, se vuoi, `-SoloVerifica` per provare
-   senza pubblicare). Lo script si ferma se le note non sono cambiate dall'ultimo
-   rilascio.
-3. Al termine della pipeline la release è in bozza: puoi arricchirne la pagina,
-   ma l'app mostrerà comunque il testo di `NOTE_RILASCIO.md`. Poi "Publish release".
+2. Da `main` aggiornato, su Windows, lancia `npm run release -- 1.2.3` con il
+   numero della nuova versione. Per provare senza pubblicare:
+   `npm run release -- 1.2.3 -SoloVerifica`. **Non cambiare a mano i numeri di
+   versione**: li allinea lo script, che si ferma se li trova già aggiornati o se
+   le note non sono cambiate dall'ultimo rilascio.
+3. Al termine della pipeline la release è in bozza. Controlla che ci siano
+   `latest.json` e i file `.sig`, poi premi "Publish release": fino ad allora
+   nessuno riceve l'aggiornamento.
+4. L'app del telefono si pubblica a parte, con `npm run mobile:pubblica`.
 
 ---
 
 ## Stack tecnico
 
-- [Tauri 2](https://tauri.app) — runtime desktop
-- [React 18](https://react.dev) + [TypeScript](https://www.typescriptlang.org) — UI
-- [Vite](https://vitejs.dev) — build tool
-- [Tailwind CSS](https://tailwindcss.com) — stile
-- [Zustand](https://zustand-demo.pmnd.rs) — stato
-- [Rust](https://www.rust-lang.org) — backend nativo
+- [Tauri 2](https://tauri.app) e [Rust](https://www.rust-lang.org) — app desktop, cifratura, Sistema TS
+- [React 18](https://react.dev) + [TypeScript](https://www.typescriptlang.org) — interfaccia
+- [Vite](https://vitejs.dev), [Tailwind CSS](https://tailwindcss.com), [Zustand](https://zustand-demo.pmnd.rs)
+- [Firebase](https://firebase.google.com) — accesso, licenze, avvisi di sincronizzazione
 
 ---
 
@@ -126,7 +135,7 @@ Il template deve essere un file `.docx` (Word) che usa la sintassi `[nome_placeh
 | `[cap]` | CAP del paziente |
 | `[citta]` | Città del paziente |
 | `[prov]` | Provincia (sigla) del paziente |
-| `[data_odierna]` | Data di generazione in formato italiano (es. `4 maggio 2026`) |
+| `[data_odierna]` | Data di emissione della fattura (es. `04 maggio 2026`). Il nome è rimasto quello storico per non dover cambiare i modelli |
 | `[numero_fattura]` | Numero fattura |
 | `[desc]` | Descrizione della prestazione |
 | `[importo]` | Importo in € (es. `120,00`) |
@@ -154,8 +163,10 @@ Totale: € [totale_bollo_fattura]
 
 I tag non riconosciuti vengono sostituiti con una stringa vuota senza generare errori.
 
+Se il paziente si oppone all'invio al Sistema TS, l'annotazione viene aggiunta da sola in fondo al documento: non serve un placeholder.
+
 ---
 
 ## Licenza
 
-[CUSTOM](LICENSE)
+[MyMedicalFlow Non-Commercial License](LICENSE). L'uso all'interno di un'attività professionale o commerciale richiede l'autorizzazione scritta dell'autore.

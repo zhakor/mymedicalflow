@@ -1,64 +1,95 @@
-# Project
-
 # MyMedicalFlow
 
-Gestionale medico desktop offline per professionisti sanitari.
+Gestionale per professionisti sanitari: app desktop Windows (Tauri) e app per il telefono (PWA) che condividono lo stesso archivio cifrato. Codice, commenti, test e messaggi di commit sono in italiano.
 
 ## Stack
 
-- **Frontend**: React 18 + TypeScript + Vite + Tailwind CSS
-- **Desktop**: Tauri 2
-- **Stato**: Zustand
-- **Persistenza**: localStorage (via `storageService`) — TODO fase 2: SQLite via Tauri
+- **Interfaccia**: React 18 + TypeScript + Vite + Tailwind CSS, stato con Zustand
+- **Desktop**: Tauri 2; in Rust stanno cifratura, copie, blocco con PIN, accesso Google e Sistema TS
+- **Telefono**: PWA in `mobile/`, che importa i servizi e i tipi del desktop (`@desktop/...`)
+- **Sincronizzazione**: archivio cifrato su Google Drive, Firestore solo come puntatore e licenze
 
-## Prerequisiti
-
-- Node.js >= 18
-- Rust + Cargo (https://rustup.rs)
-- Tauri CLI: `npm install -g @tauri-apps/cli` oppure usare `npx`
-
-## Comandi di sviluppo
+## Comandi
 
 ```bash
-# Avvio app web (browser, sviluppo rapido senza Tauri)
-npm run dev
-
-# Avvio app desktop con Tauri (finestra nativa)
-npm run tauri:dev
-
-# Build produzione frontend
-npm run build
-
-# Build installer desktop per Windows
-npm run tauri:build
+npm run dev            # desktop nel browser: localStorage, niente parte nativa né accesso Google
+npm run tauri:dev      # desktop nella finestra nativa
+npm run mobile:dev     # telefono con dati di esempio, porta 5180
 ```
 
-## Struttura progetto
+Verifiche da eseguire dopo ogni modifica:
+
+```bash
+npx tsc --noEmit
+npx tsc -p mobile --noEmit
+npm test
+cargo test --manifest-path src-tauri/Cargo.toml --lib
+```
+
+I test Firestore risultano "skipped" con `npm test`: servono l'emulatore e Java (`npm run test:firestore`).
+
+## Struttura
 
 ```
 src/
-  app/          → App.tsx (router principale, stato avvio)
-  components/
-    layout/     → SplashScreen, Sidebar, AppLayout
-    ui/         → Card, Button, Input, Select, Badge
-  lib/          → storageService, profiloService, impostazioniService
-  pages/        → SetupPage, DashboardPage, ProfiloPage, ImpostazioniPage, ...
-  stores/       → profiloStore, impostazioniStore (Zustand)
-  types/        → index.ts (tutti i tipi TypeScript)
-
-src-tauri/
-  src/          → main.rs, lib.rs
-  icons/        → icone app
-  tauri.conf.json
-  Cargo.toml
+  app/          → App.tsx: avvio, stati iniziali, router
+  pages/        → una pagina per voce di menu, più SetupPage e CopieSetupPage
+  features/     → interfaccia per area (fatture, pazienti, appuntamenti, tasse, blocco, backup, ...)
+  components/   → layout/ e ui/ (Button, Input, Select, Card, Badge)
+  lib/          → servizi e calcoli, con i test accanto (*.test.ts)
+  stores/       → store Zustand
+  sync/         → motore di sincronizzazione, fusione a tre vie, Drive, Firestore, numerazione
+  types/        → tipi e regole pure del dominio
+mobile/src/     → schermate/, componenti/, dati/ (archivio, chiave, accesso Google, demo)
+src-tauri/src/
+  crypto.rs, secure_store.rs → chiave, archivio cifrato, copie
+  blocco.rs, google.rs, stampa.rs
+  sistema_ts/   → SOAP, XML, cifratura dei campi, credenziali, simulazione
+docs/           → CR_SINCRONIZZAZIONE_MOBILE.md, TASSE.md: decisioni, limiti e fonti
 ```
 
-## Flusso di avvio
+## Avvio del desktop
 
-1. SplashScreen (min 900ms)
-2. Carica profilo e impostazioni da localStorage
-3. Se profilo incompleto → SetupPage
-4. Se profilo completo → Dashboard
+1. Chiave locale: se non si legge, schermata del codice di recupero
+2. Blocco con PIN, se attivo
+3. Apertura dell'archivio cifrato
+4. Verifica dell'abbonamento, valida 30 giorni (solo in Tauri)
+5. Profilo incompleto → SetupPage; copie non configurate → CopieSetupPage; altrimenti Dashboard
+
+## Persistenza
+
+- Si passa sempre da `storageService`: API sincrona su una cache in memoria, scritta nell'archivio cifrato da Rust. Nel browser usa localStorage.
+- Sul telefono un alias di Vite sostituisce `./storageService` con `mobile/src/dati/archivio.ts`: nei servizi di `src/lib` va importato con quel percorso relativo.
+- Le raccolte sono array di record con `id` e `updatedAt`: la fusione tra dispositivi lavora record per record.
+- Un servizio di `src/lib` vale per PC e telefono: le regole comuni vanno lì, non nei componenti.
+
+## Fatture e Sistema TS
+
+- `issueDate` identifica la fattura: è la data sul Word (`[data_odierna]`) e la data del documento inviato. `dataPagamento` decide l'anno fiscale (principio di cassa).
+- Natura IVA dal regime dell'anno della fattura (`tasseService.regimeAllaData`): N2.2 forfettario, N4 ordinario. Mai insieme ad `aliquotaIva`: il tracciato ammette solo una delle due.
+- Il bollo si somma alla prestazione nella stessa voce `SP`: non è una voce a parte.
+- Se un documento è sul Sistema TS lo dice `presenteSulSistemaTs` (ultima operazione riuscita), non lo stato: dopo una variazione fallita lo stato è `errore`, ma il documento è ancora là.
+- Una fattura presente sul Sistema TS non si elimina. Il telefono non trasmette.
+- Un esito incerto (timeout, errore del server) non va mai ritentato da solo: creerebbe un duplicato.
+- **Mai trasmettere in produzione durante lo sviluppo**: ogni invio è una spesa reale. In debug l'ambiente è `Locale`; `MYMEDICALFLOW_STS_AMBIENTE` lo cambia. Non lanciare `examples/invio_produzione.rs`.
+- Il certificato `resources/sistema_ts/SanitelCF.cer` scade il 23/01/2027 e va sostituito con quello nuovo del ministero.
+
+## Da aggiornare ogni anno
+
+`REGOLE` in `src/lib/calcoloTasse.ts` copre solo 2025 e 2026: dal 1° gennaio 2027 la stima delle tasse si sospende finché non si aggiungono le regole nuove. Cosa verificare è in `docs/TASSE.md`.
+
+## Dati e segreti
+
+- Nei test, nei dati di esempio e nelle schermate solo nomi inventati.
+- `.env.local`, chiavi di firma e utenze del Sistema TS non entrano nel repository.
+- Le credenziali del Sistema TS stanno nel portachiavi e non tornano mai all'interfaccia.
+
+## Rilascio
+
+- Le novità si scrivono in `NOTE_RILASCIO.md` in testo semplice, senza `#` né `**`: compaiono così nell'app.
+- I numeri di versione li cambia solo `npm run release -- X.Y.Z` (Windows, da `main`). Il tag avvia la pipeline, che crea una release in bozza.
+- Il telefono si pubblica a parte con `npm run mobile:pubblica`.
+- Quando cambiano comandi, struttura o regole qui descritte, aggiorna questo file e `README.md`.
 
 # Regole di utilizzo
 

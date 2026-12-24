@@ -40,6 +40,11 @@ describe('Word della fattura quando il numero cambia', () => {
   })
 })
 
+it('sul Word va la data di emissione, non il giorno in cui si genera né quello del pagamento', () => {
+  const f = { ...fattura('5/2026'), issueDate: '2026-03-01', dataPagamento: '2026-04-15' }
+  expect(buildTemplateData(f).data_odierna).toBe('01 marzo 2026')
+})
+
 describe("Opposizione all'invio al Sistema TS sul Word", () => {
   const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   const PAGINA = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr>'

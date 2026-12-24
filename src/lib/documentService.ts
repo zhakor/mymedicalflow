@@ -12,7 +12,7 @@
  *   [cap]                 → CAP paziente
  *   [citta]               → Città paziente
  *   [prov]                → Provincia paziente
- *   [data_odierna]        → Data odierna in formato italiano
+ *   [data_odierna]        → Data di emissione in formato italiano (il nome resta per i modelli già in uso)
  *   [numero_fattura]      → Numero fattura
  *   [desc]                → Descrizione fattura
  *   [importo]             → Importo (senza valuta)
@@ -67,10 +67,12 @@ export function buildTemplateData(invoice: Invoice, patient?: Patient | null): D
   if (patient?.gender === 'male') genere = 'o'
   else if (patient?.gender === 'female') genere = 'a'
 
-  const dataOdierna = new Date().toLocaleDateString('it-IT', {
+  // AAAA-MM-GG si legge come mezzanotte UTC: va scritta nello stesso fuso
+  const dataEmissione = new Date(invoice.issueDate).toLocaleDateString('it-IT', {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
+    timeZone: 'UTC',
   })
 
   const totale = invoice.amount + (invoice.stampDuty ?? 0)
@@ -83,7 +85,7 @@ export function buildTemplateData(invoice: Invoice, patient?: Patient | null): D
     cap: patient?.postalCode ?? '',
     citta: patient?.city ?? '',
     prov: patient?.province ?? '',
-    data_odierna: dataOdierna,
+    data_odierna: dataEmissione,
     numero_fattura: invoice.invoiceNumber,
     desc: invoice.description,
     importo: formatAmount(invoice.amount),
@@ -113,8 +115,8 @@ function scriviOpposizione(zip: PizZip, presente: boolean): void {
 }
 
 /**
- * Come sopra, su un Word già generato. Non si rigenera dal modello: la data
- * odierna cambierebbe la data della fattura.
+ * Come sopra, su un Word già generato. Non si rigenera dal modello: il modello
+ * o i dati del paziente possono essere cambiati da allora.
  */
 export function annotaOpposizione(docxBase64: string, presente: boolean): string {
   const zip = new PizZip(base64ToUint8Array(docxBase64))

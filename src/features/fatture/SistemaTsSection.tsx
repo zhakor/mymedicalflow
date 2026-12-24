@@ -1,11 +1,15 @@
+import { useState } from 'react'
 import { Input } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
+import { Button } from '../../components/ui/Button'
 import {
   PAGAMENTO_TRACCIATO_OPTIONS,
   TIPO_DOCUMENTO_DEFAULT,
   TIPO_DOCUMENTO_OPTIONS,
   TIPO_SPESA_OPTIONS,
   datiSistemaTsPredefiniti,
+  naturaDaProporre,
+  naturaPerRegime,
 } from '../../types/sistemaTs'
 import type {
   DatiSistemaTs,
@@ -13,6 +17,7 @@ import type {
   TipoDocumentoTs,
   TipoSpesa,
 } from '../../types/sistemaTs'
+import type { Regime } from '../../types/tasse'
 
 export interface SistemaTsErrori {
   dataPagamento?: string
@@ -25,6 +30,8 @@ interface SistemaTsSectionProps {
   dati: DatiSistemaTs | undefined
   onChange: (dati: DatiSistemaTs | undefined) => void
   dataEmissione: string
+  /** Regime dell'anno della fattura, dalla sezione Tasse: decide la natura IVA proposta. */
+  regime?: Regime
   errori?: SistemaTsErrori
   /** Disattiva ogni modifica. */
   bloccato?: boolean
@@ -48,6 +55,7 @@ export function SistemaTsSection({
   dati,
   onChange,
   dataEmissione,
+  regime,
   errori = {},
   bloccato = false,
   bloccaAttivazione = false,
@@ -60,10 +68,21 @@ export function SistemaTsSection({
   }
 
   function commuta(attiva: boolean) {
-    onChange(attiva ? datiSistemaTsPredefiniti(dataEmissione) : undefined)
+    setSceltaIva(null)
+    onChange(attiva ? datiSistemaTsPredefiniti(dataEmissione, regime) : undefined)
   }
 
-  const usaNaturaIva = !!dati?.naturaIva
+  // Quale dei due si sta compilando, anche a campo vuoto. Null: ancora da scegliere.
+  const [sceltaIva, setSceltaIva] = useState<'aliquota' | 'natura' | null>(null)
+  const tipoIva =
+    dati?.naturaIva !== undefined ? 'natura' : dati?.aliquotaIva !== undefined ? 'aliquota' : sceltaIva
+  const naturaProposta = dati && !bloccaAttivazione ? naturaDaProporre(dati, regime) : undefined
+
+  function usaNatura(natura: string) {
+    if (!dati) return
+    setSceltaIva('natura')
+    onChange({ ...dati, aliquotaIva: undefined, naturaIva: natura })
+  }
 
   return (
     <div className="border-t border-gray-100 dark:border-gray-800 pt-5">
@@ -141,9 +160,12 @@ export function SistemaTsSection({
                   <label className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 cursor-pointer">
                     <input
                       type="radio"
-                      checked={!usaNaturaIva}
+                      checked={tipoIva === 'aliquota'}
                       disabled={bloccato}
-                      onChange={() => onChange({ ...dati, naturaIva: undefined, aliquotaIva: 0 })}
+                      onChange={() => {
+                        setSceltaIva('aliquota')
+                        onChange({ ...dati, naturaIva: undefined, aliquotaIva: undefined })
+                      }}
                       className="text-teal-600 focus:ring-teal-500"
                     />
                     Aliquota
@@ -151,9 +173,9 @@ export function SistemaTsSection({
                   <label className="flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 cursor-pointer">
                     <input
                       type="radio"
-                      checked={usaNaturaIva}
+                      checked={tipoIva === 'natura'}
                       disabled={bloccato}
-                      onChange={() => onChange({ ...dati, aliquotaIva: undefined, naturaIva: 'N4' })}
+                      onChange={() => usaNatura(naturaPerRegime(regime) ?? '')}
                       className="text-teal-600 focus:ring-teal-500"
                     />
                     Natura
@@ -161,23 +183,29 @@ export function SistemaTsSection({
                 </div>
               </div>
 
-              {usaNaturaIva ? (
+              {tipoIva === null && (
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Scegli aliquota o natura. Con il regime dell'anno indicato in Tasse la natura si compila da sola.
+                </p>
+              )}
+              {tipoIva === 'natura' && (
                 <Input
-                  placeholder="Es. N4"
+                  placeholder="Es. N2.2"
                   value={dati.naturaIva ?? ''}
                   disabled={bloccato}
                   onChange={(e) => aggiorna('naturaIva', e.target.value.toUpperCase())}
                   error={errori.iva}
                   className="uppercase"
                 />
-              ) : (
+              )}
+              {tipoIva === 'aliquota' && (
                 <Input
                   type="number"
                   step="0.01"
                   min={0}
                   max={100}
                   placeholder="0.00"
-                  value={dati.aliquotaIva ?? 0}
+                  value={dati.aliquotaIva ?? ''}
                   disabled={bloccato}
                   onChange={(e) =>
                     aggiorna('aliquotaIva', e.target.value === '' ? undefined : Number(e.target.value))
@@ -187,6 +215,23 @@ export function SistemaTsSection({
               )}
             </div>
           </div>
+
+          {naturaProposta && (
+            <div className="flex items-center justify-between gap-3 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl">
+              <p className="text-xs text-amber-700 dark:text-amber-400">
+                Per il regime {regime} al Sistema TS va indicata la natura IVA {naturaProposta}.
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={bloccato}
+                onClick={() => usaNatura(naturaProposta)}
+              >
+                Usa {naturaProposta}
+              </Button>
+            </div>
+          )}
 
           <div className="space-y-2.5">
             <label className="flex items-center gap-2.5 cursor-pointer select-none">

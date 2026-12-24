@@ -233,6 +233,23 @@ mod tests {
         assert_eq!(in_documento_spesa(&d).unwrap().voci_spesa[0].importo, 202.00);
     }
 
+    /// Forfettario: natura N2.2 al posto dell'aliquota. Il bollo segue la
+    /// prestazione e resta nella stessa voce (FAQ del Sistema TS).
+    #[test]
+    fn il_forfettario_trasmette_una_voce_sola_con_natura_n2_2() {
+        let mut d = dati();
+        d.importo = 80.00;
+        d.importo_bollo = 2.00;
+        d.aliquota_iva = None;
+        d.natura_iva = Some("N2.2".into());
+        let voci = in_documento_spesa(&d).unwrap().voci_spesa;
+        assert_eq!(voci.len(), 1);
+        assert_eq!(voci[0].tipo_spesa, "SP");
+        assert_eq!(voci[0].importo, 82.00);
+        assert_eq!(voci[0].aliquota_iva, None);
+        assert_eq!(voci[0].natura_iva.as_deref(), Some("N2.2"));
+    }
+
     #[test]
     fn senza_bollo_passa_la_sola_prestazione() {
         let mut d = dati();

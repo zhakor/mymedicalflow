@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Button } from '../../components/ui/Button'
 import { AlertTriangle, X } from 'lucide-react'
+import { fatturaService } from '../../lib/fatturaService'
 import type { Invoice } from '../../types/fattura'
 
 interface DeleteInvoiceConfirmProps {
@@ -10,6 +11,8 @@ interface DeleteInvoiceConfirmProps {
 }
 
 export function DeleteInvoiceConfirm({ invoice, onConfirm, onCancel }: DeleteInvoiceConfirmProps) {
+  const motivo = fatturaService.motivoNonEliminabile(invoice.id)
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') onCancel()
@@ -30,8 +33,11 @@ export function DeleteInvoiceConfirm({ invoice, onConfirm, onCancel }: DeleteInv
           </div>
           <div className="flex-1">
             <h3 className="font-semibold text-gray-900 dark:text-white">
-              Elimina fattura
+              {motivo ? `La fattura n° ${invoice.invoiceNumber} non si può eliminare` : 'Elimina fattura'}
             </h3>
+            {motivo ? (
+              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{motivo}</p>
+            ) : (
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
               Sei sicuro di voler eliminare la fattura{' '}
               <span className="font-medium text-gray-900 dark:text-white">
@@ -46,6 +52,7 @@ export function DeleteInvoiceConfirm({ invoice, onConfirm, onCancel }: DeleteInv
                 Questa azione non può essere annullata.
               </span>
             </p>
+            )}
           </div>
           <button
             onClick={onCancel}
@@ -56,14 +63,16 @@ export function DeleteInvoiceConfirm({ invoice, onConfirm, onCancel }: DeleteInv
         </div>
         <div className="flex justify-end gap-3 mt-5">
           <Button variant="secondary" onClick={onCancel}>
-            Annulla
+            {motivo ? 'Chiudi' : 'Annulla'}
           </Button>
-          <Button
-            variant="danger"
-            onClick={onConfirm}
-          >
-            Elimina
-          </Button>
+          {!motivo && (
+            <Button
+              variant="danger"
+              onClick={onConfirm}
+            >
+              Elimina
+            </Button>
+          )}
         </div>
       </div>
     </div>

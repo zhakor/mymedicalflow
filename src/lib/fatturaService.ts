@@ -224,7 +224,17 @@ export const fatturaService = {
     )
   },
 
+  /**
+   * Perché la fattura non si può eliminare, o null. Finché è sul Sistema TS
+   * eliminarla lascerebbe là una spesa che da qui non si può più cancellare.
+   */
+  motivoNonEliminabile(id: string): string | null {
+    if (!sistemaTsService.presente(id)) return null
+    return 'Questa fattura è registrata sul Sistema TS: prima cancellala da lì con «Cancella dal Sistema TS», sul PC.'
+  },
+
   delete(id: string): boolean {
+    if (fatturaService.motivoNonEliminabile(id)) return false
     const all = getAll()
     const filtered = all.filter((inv) => inv.id !== id)
     if (filtered.length === all.length) return false

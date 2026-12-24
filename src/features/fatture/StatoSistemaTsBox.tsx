@@ -7,7 +7,7 @@ import {
   validaPerTrasmissione,
 } from '../../lib/sistemaTsService'
 import type { ErroreTrasmissione, EsitoTrasmissione } from '../../lib/sistemaTsService'
-import { OPERAZIONE_TS_LABELS, STATO_STS_LABELS } from '../../types/sistemaTs'
+import { OPERAZIONE_TS_LABELS, STATO_STS_LABELS, esitoDaVerificare } from '../../types/sistemaTs'
 import type { CategoriaMessaggioTs, OperazioneTs, StatoSistemaTS } from '../../types/sistemaTs'
 import type { Invoice } from '../../types/fattura'
 import { AlertTriangle, CheckCircle, Clock, Send, Upload } from 'lucide-react'
@@ -175,13 +175,18 @@ export function StatoSistemaTsBox({ invoice, onAggiornato }: StatoSistemaTsBoxPr
                 ))}
               </ul>
             )}
-            {errore.esitoIncerto && (
-              <p className="mt-1 font-medium">
-                Prima di ritentare verifica sul portale se il documento risulta già registrato:
-                un secondo invio creerebbe un duplicato.
-              </p>
-            )}
           </div>
+        </div>
+      )}
+
+      {/* Dallo storico e non dall'errore appena visto: deve restare anche riaprendo la finestra */}
+      {esitoDaVerificare(trasmissione) && (
+        <div className="flex items-start gap-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
+          <AlertTriangle size={16} className="text-red-500 flex-shrink-0 mt-0.5" />
+          <p className="text-xs font-medium text-red-700 dark:text-red-400">
+            Un tentativo è rimasto senza risposta certa. Prima di ritentare verifica sul portale come risulta il
+            documento: un secondo invio creerebbe un duplicato.
+          </p>
         </div>
       )}
 

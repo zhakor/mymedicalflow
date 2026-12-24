@@ -6,6 +6,7 @@
 use serde::Serialize;
 
 use super::config::{Ambiente, ConfigSistemaTs, EsitoMock};
+use super::crypto;
 use super::errors::ErroreSistemaTs;
 use super::mapper::{self, DatiFatturaTs};
 use super::models::{CategoriaMessaggio, Operazione, RispostaDocumentoSpesa};
@@ -99,6 +100,26 @@ fn config_corrente() -> ConfigSistemaTs {
 #[tauri::command]
 pub fn sistema_ts_configurazione() -> ConfigSistemaTs {
     config_corrente()
+}
+
+#[derive(Debug, Serialize)]
+pub struct StatoCertificato {
+    /// Millisecondi epoch.
+    pub scadenza: u64,
+    pub scaduto: bool,
+}
+
+/// Validità del certificato ministeriale incluso nell'app. L'interfaccia
+/// avvisa e non blocca: non è detto che il server rifiuti subito gli invii.
+#[tauri::command]
+pub fn sistema_ts_certificato() -> Result<StatoCertificato, ErroreSistemaTs> {
+    let scadenza = crypto::scadenza_certificato()?;
+    Ok(StatoCertificato {
+        scadenza: scadenza
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_millis() as u64),
+        scaduto: crypto::certificato_scaduto(std::time::SystemTime::now())?,
+    })
 }
 
 // ─── Credenziali ──────────────────────────────────────────────────────────────
@@ -241,6 +262,12 @@ mod tests {
         assert!(!esito.accettata);
         assert_eq!(esito.messaggi.len(), 1);
         assert_eq!(esito.messaggi[0].codice, "C107");
+    }
+
+    #[test]
+    fn la_scadenza_del_certificato_arriva_in_millisecondi() {
+        // 23 gennaio 2027, 15:27:17 UTC
+        assert_eq!(sistema_ts_certificato().unwrap().scadenza, 1_800_718_037_000);
     }
 
     #[test]

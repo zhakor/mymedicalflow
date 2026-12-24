@@ -9,6 +9,8 @@
  * (src-tauri/resources/sistema_ts/TracciatiWS/WS_SincronoSingoloDato730).
  */
 
+import type { Regime } from './tasse'
+
 // ─── Stato della trasmissione ─────────────────────────────────────────────────
 
 /**
@@ -46,10 +48,10 @@ export type TipoSpesa =
  */
 export const TIPO_SPESA_LABELS: Partial<Record<TipoSpesa, string>> = {
   SP: 'SP — Prestazione sanitaria',
-  AS: 'AS — Spese sanitarie relative a patologie esenti',
-  SR: 'SR — Spese sanitarie relative a patologie che danno diritto a detrazione',
+  AS: 'AS — ECG, spirometria, holter, test e simili',
+  SR: 'SR — Assistenza specialistica ambulatoriale',
   CT: 'CT — Cure termali',
-  AD: 'AD — Spese per addetti all\'assistenza personale',
+  AD: 'AD — Acquisto o affitto di dispositivi medici CE',
 }
 
 export const TIPO_SPESA_DEFAULT: TipoSpesa = 'SP'
@@ -99,15 +101,32 @@ export interface DatiSistemaTs {
   pagamentoAnticipato?: boolean
 }
 
-/** Valori iniziali: quelli usati nella pratica corrente. */
-export function datiSistemaTsPredefiniti(dataEmissione: string): DatiSistemaTs {
+/** Natura IVA di una prestazione sanitaria: il forfettario è fuori campo, l'ordinario esente (art. 10 DPR 633/72). */
+const NATURA_PER_REGIME: Record<Regime, string> = { forfettario: 'N2.2', ordinario: 'N4' }
+
+export function naturaPerRegime(regime: Regime | undefined): string | undefined {
+  return regime && NATURA_PER_REGIME[regime]
+}
+
+/**
+ * Natura da proporre al posto dell'IVA indicata, se non torna con il regime.
+ * Nell'ordinario un'aliquota maggiore di zero è legittima, lo zero no.
+ */
+export function naturaDaProporre(dati: DatiSistemaTs, regime: Regime | undefined): string | undefined {
+  const natura = naturaPerRegime(regime)
+  const stona = regime === 'forfettario' ? dati.naturaIva !== natura : dati.aliquotaIva === 0
+  return stona ? natura : undefined
+}
+
+/** Valori iniziali: quelli usati nella pratica corrente. Senza regime l'IVA resta da scegliere. */
+export function datiSistemaTsPredefiniti(dataEmissione: string, regime?: Regime): DatiSistemaTs {
   return {
     dataPagamento: dataEmissione,
     pagamentoTracciato: 'SI',
     opposizione: false,
     tipoDocumento: TIPO_DOCUMENTO_DEFAULT,
     tipoSpesa: TIPO_SPESA_DEFAULT,
-    aliquotaIva: 0,
+    naturaIva: naturaPerRegime(regime),
   }
 }
 
@@ -177,6 +196,8 @@ export interface TentativoTs {
   ambiente: AmbienteTs
   istante: string
   riuscito: boolean
+  /** Nessuna risposta certa: il Sistema TS potrebbe aver registrato l'operazione. */
+  esitoIncerto?: boolean
   protocollo?: string
   /** Tutti i messaggi restituiti dal Sistema TS per questo tentativo. */
   messaggi?: MessaggioTs[]
@@ -228,19 +249,19 @@ export function numeroDocumentoPerSts(invoiceNumber: string): string {
   return invoiceNumber.split('/')[0].trim()
 }
 
-/** Operazioni ammesse a partire dallo stato corrente. */
-export function operazioniAmmesse(stato: StatoSistemaTS): OperazioneTs[] {
-  switch (stato) {
-    case 'non_previsto':
-      return []
-    case 'da_inviare':
-    case 'errore':
-      return ['inserimento']
-    case 'inviata':
-    case 'variata':
-      return ['variazione', 'cancellazione']
-    case 'cancellata':
-      // Dopo la cancellazione il documento può essere reinserito
-      return ['inserimento']
-  }
+/**
+ * Vero se il documento è registrato presso il Sistema TS. Lo dice l'ultima
+ * operazione riuscita, non lo stato: una variazione fallita porta a `errore`
+ * ma lascia il documento dov'era.
+ */
+export function presenteSulSistemaTs(t: TrasmissioneTs | null): boolean {
+  const riuscite = (t?.tentativi ?? []).filter((x) => x.riuscito)
+  return riuscite.length > 0 && riuscite[riuscite.length - 1].operazione !== 'cancellazione'
+}
+
+/** Vero se, dopo l'ultima operazione riuscita, un tentativo è rimasto senza risposta certa. */
+export function esitoDaVerificare(t: TrasmissioneTs | null): boolean {
+  const tentativi = t?.tentativi ?? []
+  const ultimaRiuscita = tentativi.map((x) => x.riuscito).lastIndexOf(true)
+  return tentativi.slice(ultimaRiuscita + 1).some((x) => x.esitoIncerto)
 }

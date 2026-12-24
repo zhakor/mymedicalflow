@@ -272,6 +272,7 @@ pub fn run() {
             google::google_collegato,
             google::google_esci,
             sistema_ts::commands::sistema_ts_configurazione,
+            sistema_ts::commands::sistema_ts_certificato,
             sistema_ts::commands::sistema_ts_trasmetti,
             sistema_ts::commands::sistema_ts_credenziali_stato,
             sistema_ts::commands::sistema_ts_credenziali_salva,

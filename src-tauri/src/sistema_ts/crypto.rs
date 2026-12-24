@@ -64,23 +64,26 @@ pub fn cifra(valore: &str) -> Result<String, ErroreSistemaTs> {
     Ok(STANDARD.encode(cifrato))
 }
 
-/// Verifica che il certificato sia ancora valido.
+/// Fino a quando vale il certificato.
 ///
-/// Scaduto il certificato le trasmissioni si fermano, ed è meglio accorgersene
-/// da un messaggio chiaro che da un rifiuto incomprensibile del server.
-pub fn certificato_scaduto(adesso: std::time::SystemTime) -> Result<bool, ErroreSistemaTs> {
+/// Dopo, le trasmissioni potrebbero essere rifiutate, ed è meglio accorgersene
+/// da un messaggio chiaro che da un errore incomprensibile del server.
+pub fn scadenza_certificato() -> Result<std::time::SystemTime, ErroreSistemaTs> {
     let certificato = Certificate::from_pem(CERTIFICATO_SANITEL)
         .or_else(|_| Certificate::from_der(CERTIFICATO_SANITEL))
         .map_err(|e| ErroreSistemaTs::Crittografia {
             messaggio: format!("Certificato del Sistema TS non leggibile: {e}"),
         })?;
 
-    let scadenza = certificato
+    Ok(certificato
         .tbs_certificate()
         .validity()
         .not_after
-        .to_system_time();
-    Ok(adesso > scadenza)
+        .to_system_time())
+}
+
+pub fn certificato_scaduto(adesso: std::time::SystemTime) -> Result<bool, ErroreSistemaTs> {
+    Ok(adesso > scadenza_certificato()?)
 }
 
 #[cfg(test)]

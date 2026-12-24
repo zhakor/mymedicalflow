@@ -13,8 +13,9 @@ import { isTauri } from './documentService'
 import type { Invoice } from '../types/fattura'
 import type { ProfiloProfessionista } from '../types'
 import {
+  esitoDaVerificare,
   numeroDocumentoPerSts,
-  operazioniAmmesse,
+  presenteSulSistemaTs,
   richiedeTipoDocumentoEOpposizione,
 } from '../types/sistemaTs'
 import type {
@@ -123,7 +124,14 @@ export const sistemaTsService = {
   },
 
   operazioniAmmessePerFattura(invoice: Invoice): OperazioneTs[] {
-    return operazioniAmmesse(sistemaTsService.statoPerFattura(invoice))
+    if (!invoice.sistemaTs) return []
+    // Dopo la cancellazione il documento può essere reinserito
+    return sistemaTsService.presente(invoice.id) ? ['variazione', 'cancellazione'] : ['inserimento']
+  },
+
+  /** Il documento risulta registrato presso il Sistema TS, anche se l'ultimo tentativo è fallito. */
+  presente(fatturaId: string): boolean {
+    return presenteSulSistemaTs(sistemaTsService.perFattura(fatturaId))
   },
 
   /** Crea la riga di stato se assente, senza sovrascrivere quella esistente. */
@@ -185,7 +193,8 @@ export const sistemaTsService = {
     const corrente = sistemaTsService.perFattura(fatturaId)
     // Una trasmissione già accettata resta a storico: cancellarla farebbe
     // perdere il protocollo necessario a variazioni o cancellazioni future.
-    if (!corrente || corrente.stato === 'inviata' || corrente.stato === 'variata') return
+    // Lo stesso vale se non si sa com'è andata.
+    if (!corrente || presenteSulSistemaTs(corrente) || esitoDaVerificare(corrente)) return
     saveAll(getAll().filter((t) => t.fatturaId !== fatturaId))
   },
 
@@ -277,6 +286,31 @@ export async function configurazioneSistemaTs(): Promise<{ ambiente: AmbienteTs 
   return invoke('sistema_ts_configurazione')
 }
 
+/** Scadenza del certificato ministeriale incluso nell'app, con cui si cifrano i dati. */
+export interface CertificatoTs {
+  /** Millisecondi epoch. */
+  scadenza: number
+  scaduto: boolean
+}
+
+export async function certificatoSistemaTs(): Promise<CertificatoTs | null> {
+  if (!isTauri()) return null
+  const { invoke } = await import('@tauri-apps/api/core')
+  return invoke<CertificatoTs>('sistema_ts_certificato')
+}
+
+const GIORNI_PREAVVISO = 45
+
+/** Avviso da mostrare prima dell'invio, o null se la scadenza è lontana. */
+export function avvisoCertificato(c: CertificatoTs, adesso: number): string | null {
+  const data = new Date(c.scadenza).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  if (c.scaduto) {
+    return `Il certificato del Sistema TS incluso nell'app è scaduto il ${data}: gli invii potrebbero essere rifiutati. Cerca un aggiornamento di MyMedicalFlow.`
+  }
+  if (c.scadenza - adesso > GIORNI_PREAVVISO * 86_400_000) return null
+  return `Il certificato del Sistema TS incluso nell'app scade il ${data}. Dopo quella data gli invii potrebbero essere rifiutati: trasmetti prima o cerca un aggiornamento di MyMedicalFlow.`
+}
+
 /**
  * Costruisce i dati applicativi da mandare al backend.
  * Il frontend non conosce il tracciato: manda i valori della fattura e del
@@ -366,6 +400,7 @@ export async function trasmetti(
         ambiente: 'mock',
         istante,
         riuscito: false,
+        esitoIncerto: errore.esitoIncerto || undefined,
         codice: errore.codice,
         descrizione: errore.messaggio,
       },

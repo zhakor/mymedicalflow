@@ -403,11 +403,7 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
    * identita'. Restano modificabili importo, bollo e assistito, che una
    * variazione puo' correggere.
    */
-  const identitaBloccata = useMemo(() => {
-    if (!invoice) return false
-    const stato = sistemaTsService.statoPerFattura(invoice)
-    return stato === 'inviata' || stato === 'variata'
-  }, [invoice])
+  const identitaBloccata = useMemo(() => !!invoice && sistemaTsService.presente(invoice.id), [invoice])
 
   return (
     <>

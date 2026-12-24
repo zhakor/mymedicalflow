@@ -1,5 +1,5 @@
 import { flushStorage, storageService } from './storageService'
-import type { AnnoFiscale, DatiFiscali, ProfiloFiscale, Versamento } from '../types/tasse'
+import type { AnnoFiscale, DatiFiscali, ProfiloFiscale, Regime, Versamento } from '../types/tasse'
 
 /**
  * Tre chiavi dell'archivio cifrato, che appartiene a un solo professionista:
@@ -15,6 +15,11 @@ export const tasseService = {
       anni: storageService.get<AnnoFiscale[]>(CHIAVI.anni) ?? [],
       versamenti: storageService.get<Versamento[]>(CHIAVI.versamenti) ?? [],
     }
+  },
+
+  /** Regime dell'anno di una data AAAA-MM-GG, se quell'anno è stato configurato. */
+  regimeAllaData(data: string): Regime | undefined {
+    return tasseService.leggi().anni.find((a) => a.id === data.slice(0, 4))?.regime
   },
 
   /** Scrive solo ciò che cambia e attende il disco: se fallisce, l'errore arriva a chi salva. */

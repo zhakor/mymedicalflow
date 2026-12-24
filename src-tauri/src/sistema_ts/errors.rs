@@ -6,7 +6,7 @@
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase", tag = "genere")]
+#[serde(rename_all = "camelCase", rename_all_fields = "camelCase", tag = "genere")]
 pub enum ErroreSistemaTs {
     /// Dati incompleti o incoerenti: la richiesta non è nemmeno partita.
     Validazione { messaggio: String, mancanti: Vec<String> },
@@ -146,6 +146,14 @@ mod tests {
         let e = ErroreSistemaTs::timeout();
         assert!(e.esito_incerto(), "un timeout lascia l'esito incerto");
         assert!(!e.ritentabile(), "ritentare dopo un timeout duplicherebbe la spesa");
+    }
+
+    /// L'interfaccia legge `esitoIncerto`: con un altro nome l'avviso non compare.
+    #[test]
+    fn l_esito_incerto_arriva_all_interfaccia() {
+        let json = serde_json::to_value(ErroreSistemaTs::timeout()).unwrap();
+        assert_eq!(json["genere"], "rete");
+        assert_eq!(json["esitoIncerto"], true);
     }
 
     #[test]

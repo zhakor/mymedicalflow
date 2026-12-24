@@ -139,8 +139,7 @@ export function ModuloFattura({ id, pazienteId }: { id?: string; pazienteId?: st
    * Il Sistema TS identifica il documento con tipo, numero e data: dopo la
    * trasmissione restano bloccati, come sul desktop.
    */
-  const identitaBloccata =
-    !!originale && ['inviata', 'variata'].includes(sistemaTsService.statoPerFattura(originale))
+  const identitaBloccata = !!originale && sistemaTsService.presente(originale.id)
 
   function scaricaModello() {
     setModello('caricamento')
@@ -308,10 +307,20 @@ export function ModuloFattura({ id, pazienteId }: { id?: string; pazienteId?: st
     return documentoAttuale ? 'Resta il documento attuale.' : 'La fattura resta senza documento.'
   }
 
+  function chiediEliminazione() {
+    const motivo = fatturaService.motivoNonEliminabile(originale!.id)
+    if (motivo) avvisa(motivo, 'errore')
+    else setEliminando(true)
+  }
+
   /** Come sul desktop: la fattura sparisce dall'archivio, e la sincronizzazione la toglie anche dal PC. */
   function elimina() {
-    fatturaService.delete(originale!.id)
     setEliminando(false)
+    // Può essere stata trasmessa dal PC a conferma aperta
+    if (!fatturaService.delete(originale!.id)) {
+      avvisa(fatturaService.motivoNonEliminabile(originale!.id) ?? 'Fattura non eliminata.', 'errore')
+      return
+    }
     avvisa('Fattura eliminata.')
     chiudi()
   }
@@ -347,7 +356,7 @@ export function ModuloFattura({ id, pazienteId }: { id?: string; pazienteId?: st
             <Button
               variant="secondary"
               className="flex-1 tocco px-3 whitespace-nowrap text-red-600 dark:text-red-400"
-              onClick={() => setEliminando(true)}
+              onClick={chiediEliminazione}
               disabled={emettendo}
             >
               Elimina

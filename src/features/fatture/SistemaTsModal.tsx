@@ -4,7 +4,13 @@ import { SistemaTsSection } from './SistemaTsSection'
 import { StatoSistemaTsBox } from './StatoSistemaTsBox'
 import { fatturaService } from '../../lib/fatturaService'
 import { wordConOpposizione } from '../../lib/wordFatturaService'
-import { configurazioneSistemaTs, sistemaTsService } from '../../lib/sistemaTsService'
+import {
+  avvisoCertificato,
+  certificatoSistemaTs,
+  configurazioneSistemaTs,
+  sistemaTsService,
+} from '../../lib/sistemaTsService'
+import { tasseService } from '../../lib/tasseService'
 import { AMBIENTE_TS_LABELS, AMBIENTE_TS_NOTE, ambienteReale } from '../../types/sistemaTs'
 import type { AmbienteTs, DatiSistemaTs } from '../../types/sistemaTs'
 import type { Invoice } from '../../types/fattura'
@@ -51,6 +57,7 @@ export function SistemaTsModal({ invoice, onClose, onAggiornato }: SistemaTsModa
   // Fa rileggere lo stato della trasmissione dopo un invio.
   const [versione, setVersione] = useState(0)
   const [ambiente, setAmbiente] = useState<AmbienteTs | null>(null)
+  const [notaCertificato, setNotaCertificato] = useState<string | null>(null)
 
   // Chi preme "Invia" deve sapere dove sta mandando: in produzione la spesa
   // finisce davvero nella posizione fiscale del professionista.
@@ -59,6 +66,9 @@ export function SistemaTsModal({ invoice, onClose, onAggiornato }: SistemaTsModa
     configurazioneSistemaTs()
       .then((c) => vivo && setAmbiente(c.ambiente))
       .catch(() => vivo && setAmbiente(null))
+    certificatoSistemaTs()
+      .then((c) => vivo && setNotaCertificato(c && avvisoCertificato(c, Date.now())))
+      .catch(() => {})
     return () => {
       vivo = false
     }
@@ -72,12 +82,11 @@ export function SistemaTsModal({ invoice, onClose, onAggiornato }: SistemaTsModa
     return () => document.removeEventListener('keydown', suTasto)
   }, [onClose])
 
-  const stato = sistemaTsService.statoPerFattura(fattura)
   // Dopo un invio riuscito i dati restano correggibili: e' esattamente il
   // lavoro della variazione. Non si puo' invece togliere la fattura dalla
   // trasmissione, perche' il documento presso il Sistema TS resterebbe li'
   // mentre l'archivio locale se ne dimenticherebbe.
-  const trasmessa = stato === 'inviata' || stato === 'variata'
+  const trasmessa = sistemaTsService.presente(fattura.id)
   const modificato = !uguali(dati, fattura.sistemaTs)
 
   function salva() {
@@ -166,6 +175,13 @@ export function SistemaTsModal({ invoice, onClose, onAggiornato }: SistemaTsModa
             </div>
           )}
 
+          {notaCertificato && (
+            <div className="flex items-start gap-3 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl">
+              <AlertTriangle size={16} className="text-amber-500 flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-700 dark:text-amber-400">{notaCertificato}</p>
+            </div>
+          )}
+
           {/* Dati che partono così come sono: si leggono, non si toccano. */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl">
             {[
@@ -207,6 +223,7 @@ export function SistemaTsModal({ invoice, onClose, onAggiornato }: SistemaTsModa
             dati={dati}
             onChange={setDati}
             dataEmissione={fattura.dataPagamento ?? fattura.issueDate}
+            regime={tasseService.regimeAllaData(fattura.issueDate)}
             bloccaAttivazione={trasmessa}
           />
 

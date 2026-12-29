@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
@@ -17,7 +17,8 @@ import { validateInvoice, hasInvoiceErrors, type InvoiceFormErrors } from './fat
 import { fatturaService } from '../../lib/fatturaService'
 import { pazienteService } from '../../lib/pazienteService'
 import { useImpostazioniStore } from '../../stores/impostazioniStore'
-import { PazienteOmonimoModal } from './PazienteOmonimoModal'
+import { SelettorePaziente } from './SelettorePaziente'
+import { etichettaPaziente } from './elencoPazienti'
 import { RiepilogoPresenze } from './RiepilogoPresenze'
 import { sistemaTsService } from '../../lib/sistemaTsService'
 import { emettiFatturaPc, numerazioneAutomatica } from '../../lib/cloudService'
@@ -132,11 +133,6 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
     invoice?.generatedFile ?? null,
   )
 
-  // Ricerca paziente omonimi
-  const [omonimoCandidates, setOmonimoCandidates] = useState<Patient[]>([])
-  const [showOmonimoModal, setShowOmonimoModal] = useState(false)
-  const userTypedName = useRef(false)
-
   // Bollo calcolato automaticamente
   const amountNum = parseFloat(form.amount.replace(',', '.')) || 0
   const stampDuty = amountNum > STAMP_DUTY_THRESHOLD ? STAMP_DUTY_AMOUNT : 0
@@ -145,41 +141,11 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
   // Chiudi con Escape
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape' && !showOmonimoModal) onClose()
+      if (e.key === 'Escape') onClose()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose, showOmonimoModal])
-
-  // Ricerca automatica paziente per nome+cognome
-  useEffect(() => {
-    if (!userTypedName.current) return
-    const firstName = form.patientFirstName.trim()
-    const lastName = form.patientLastName.trim()
-    if (!firstName || !lastName) return
-
-    const results = pazienteService.getPatients({
-      page: 1,
-      pageSize: 50,
-      filters: {
-        firstName: firstName || undefined,
-        lastName: lastName || undefined,
-      },
-    }).data
-
-    if (results.length === 1) {
-      const p = results[0]
-      setForm((prev) => ({
-        ...prev,
-        patientFiscalCode: p.fiscalCode ?? '',
-        patientId: p.id,
-      }))
-      setErrors((prev) => ({ ...prev, patientFiscalCode: undefined }))
-    } else if (results.length > 1) {
-      setOmonimoCandidates(results)
-      setShowOmonimoModal(true)
-    }
-  }, [form.patientFirstName, form.patientLastName])
+  }, [onClose])
 
   function set(field: keyof FormState, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }))
@@ -210,15 +176,6 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
     if (value === 'pagata' && !form.dataPagamento) set('dataPagamento', isEdit ? oggiIso() : form.issueDate)
   }
 
-  function setName(field: 'patientFirstName' | 'patientLastName', value: string) {
-    userTypedName.current = true
-    // Reset collegamento paziente se l'utente modifica il nome
-    setForm((prev) => ({ ...prev, [field]: value, patientId: '', patientFiscalCode: '' }))
-    if ((errors as Record<string, unknown>)[field]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }))
-    }
-  }
-
   function handlePatientSelected(p: Patient) {
     setForm((prev) => ({
       ...prev,
@@ -233,7 +190,6 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
       patientLastName: undefined,
       patientFiscalCode: undefined,
     }))
-    setShowOmonimoModal(false)
   }
 
   function buildInput(): InvoiceInput {
@@ -631,23 +587,14 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
                   <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">
                     Paziente
                   </p>
-                  <div className="grid grid-cols-2 gap-4">
-                    <Input
-                      label="Nome"
-                      required
-                      value={form.patientFirstName}
-                      onChange={(e) => setName('patientFirstName', e.target.value)}
-                      error={errors.patientFirstName}
-                      hint="Ricerca automatica tra i pazienti registrati"
+                  <div className="space-y-4">
+                    <SelettorePaziente
+                      valore={etichettaPaziente(form.patientFirstName, form.patientLastName, form.patientFiscalCode)}
+                      selezionato={form.patientId}
+                      errore={(errors.patientFirstName || errors.patientLastName) && 'Scegli un paziente dalla lista.'}
+                      onScelto={handlePatientSelected}
                     />
-                    <Input
-                      label="Cognome"
-                      required
-                      value={form.patientLastName}
-                      onChange={(e) => setName('patientLastName', e.target.value)}
-                      error={errors.patientLastName}
-                    />
-                    <div className="col-span-2">
+                    <div>
                       <Input
                         label="Codice fiscale"
                         required
@@ -814,18 +761,6 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
           </form>
         </Pannello>
       </Finestra>
-
-      {/* Modale omonimi */}
-      <AnimatePresence>
-        {showOmonimoModal && (
-          <PazienteOmonimoModal
-            key="omonimi"
-            candidates={omonimoCandidates}
-            onSelect={handlePatientSelected}
-            onClose={() => setShowOmonimoModal(false)}
-          />
-        )}
-      </AnimatePresence>
     </>
   )
 }

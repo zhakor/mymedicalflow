@@ -45,6 +45,12 @@ it('sul Word va la data di emissione, non il giorno in cui si genera né quello 
   expect(buildTemplateData(f).data_odierna).toBe('01 marzo 2026')
 })
 
+it('in [nome_cognome] vanno solo nome e cognome, anche con il trattino nel cognome: il codice fiscale ha il suo segnaposto', () => {
+  const dati = buildTemplateData({ ...fattura('5/2026'), patientLastName: 'Rossi-Bianchi' })
+  expect(dati.nome_cognome).toBe('Mario Rossi-Bianchi')
+  expect(dati.cod_fiscale).toBe('RSSMRA80A01H501U')
+})
+
 describe("Opposizione all'invio al Sistema TS sul Word", () => {
   const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   const PAGINA = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr>'

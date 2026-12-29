@@ -32,7 +32,7 @@ All'avvio l'app chiede l'accesso con un account Google abilitato. La verifica va
 - **Fatture**: cartacee, generate in Word dal tuo modello, ed elettroniche, con il PDF allegato; elenco esportabile in PDF
 - **Sistema Tessera Sanitaria**: invio, variazione e cancellazione delle spese (solo dal PC)
 - **Tasse**: stima di imposta, contributi e scadenze per il forfettario in Gestione Separata INPS (vedi [docs/TASSE.md](docs/TASSE.md)). È una stima, non sostituisce il commercialista
-- **App per il telefono**: pazienti, agenda e fatture, sincronizzati tramite il tuo Google Drive
+- **App per il telefono**: pazienti, agenda, fatture e tasse, sincronizzati tramite il tuo Google Drive
 - **Sicurezza**: archivio cifrato, blocco con PIN, copie di sicurezza cifrate, codice di recupero
 - Tema chiaro e scuro
 

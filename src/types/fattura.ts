@@ -39,7 +39,7 @@ export interface GeneratedInvoiceFile {
 
 export interface Invoice {
   id: string
-  invoiceNumber: string          // progressivo/anno  es. "3/2026"
+  invoiceNumber: string          // progressivo/anno  es. "3/2026", "3E/2026" se elettronica
   patientId?: string             // id paziente nello storage (opzionale per fatture storiche)
   patientFiscalCode: string
   patientFirstName: string
@@ -125,4 +125,36 @@ export interface PaginatedInvoices {
   totalPages: number
   page: number
   pageSize: number
+}
+
+// ─── Numero fattura ───────────────────────────────────────────────────────────
+
+/** Le elettroniche hanno una serie propria: "3E/2026" accanto a "3/2026" delle cartacee. */
+export type SerieFattura = '' | 'E'
+
+export const serieDelTipo = (tipo: InvoiceType | '' | undefined): SerieFattura => (tipo === 'elettronica' ? 'E' : '')
+
+/**
+ * I pezzi di un numero fattura. La serie si legge dal numero e non dal tipo:
+ * le elettroniche emesse prima della separazione hanno un numero senza "E", lo
+ * conservano, e quel numero resta occupato nella serie delle cartacee.
+ */
+export function leggiNumeroFattura(numero: string): { progressivo: number; serie: SerieFattura; anno: string } {
+  const testo = numero ?? ''
+  const barra = testo.lastIndexOf('/')
+  const testa = (barra < 0 ? testo : testo.slice(0, barra)).trim()
+  return {
+    progressivo: parseInt(testa, 10) || 0,
+    serie: /^\d+E$/i.test(testa) ? 'E' : '',
+    anno: barra < 0 ? '' : testo.slice(barra + 1).trim(),
+  }
+}
+
+/** Il primo numero dopo il più alto fra `numeri`, nella serie e nell'anno indicati. */
+export function prossimoNumeroFattura(numeri: string[], serie: SerieFattura, anno: string): string {
+  const massimo = numeri
+    .map(leggiNumeroFattura)
+    .filter((n) => n.serie === serie && n.anno === anno)
+    .reduce((max, n) => Math.max(max, n.progressivo), 0)
+  return `${massimo + 1}${serie}/${anno}`
 }

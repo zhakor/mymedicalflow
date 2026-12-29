@@ -1,12 +1,17 @@
 import { storageService } from './storageService'
 import { numeraBozze } from '../sync/bozze'
 import { sistemaTsService } from './sistemaTsService'
-import type {
-  Invoice,
-  InvoiceInput,
-  InvoiceFilters,
-  InvoiceQuery,
-  PaginatedInvoices,
+import {
+  leggiNumeroFattura,
+  prossimoNumeroFattura,
+  serieDelTipo,
+  type Invoice,
+  type InvoiceInput,
+  type InvoiceFilters,
+  type InvoiceQuery,
+  type InvoiceType,
+  type PaginatedInvoices,
+  type SerieFattura,
 } from '../types/fattura'
 
 export const STORAGE_KEY = 'fatture'
@@ -78,19 +83,35 @@ function corrispondeSistemaTs(
 }
 
 /**
- * Anno e progressivo di un numero "N/AAAA".
+ * Anno e progressivo di un numero "N/AAAA" o "NE/AAAA".
  *
  * Confrontarlo come testo mette "99/2026" fra "102/2026" e "105/2026", perché
  * '9' viene dopo '1': i due pezzi vanno letti come numeri.
  */
 function chiaveNumero(invoiceNumber: string): { anno: number; progressivo: number } {
-  const [testaProgressivo, testaAnno] = (invoiceNumber ?? '').split('/')
-  const progressivo = parseInt(testaProgressivo, 10)
-  const anno = parseInt(testaAnno, 10)
-  return {
-    anno: Number.isNaN(anno) ? 0 : anno,
-    progressivo: Number.isNaN(progressivo) ? 0 : progressivo,
+  const { progressivo, anno } = leggiNumeroFattura(invoiceNumber)
+  return { anno: parseInt(anno, 10) || 0, progressivo }
+}
+
+/**
+ * Unisce le due serie, già ordinate, in un solo elenco. I progressivi di serie
+ * diverse non si confrontano: fra una cartacea e un'elettronica dello stesso
+ * anno viene prima la più recente, e ogni serie resta nel suo ordine.
+ */
+function unisciSerie(ordinate: Invoice[]): Invoice[] {
+  const diSerie = (serie: SerieFattura) => ordinate.filter((f) => leggiNumeroFattura(f.invoiceNumber).serie === serie)
+  const elettroniche = diSerie('E')
+  const unite: Invoice[] = []
+  for (const f of diSerie('')) {
+    const { anno } = chiaveNumero(f.invoiceNumber)
+    while (elettroniche.length > 0) {
+      const annoE = chiaveNumero(elettroniche[0].invoiceNumber).anno
+      if (annoE < anno || (annoE === anno && elettroniche[0].issueDate <= f.issueDate)) break
+      unite.push(elettroniche.shift()!)
+    }
+    unite.push(f)
   }
+  return [...unite, ...elettroniche]
 }
 
 // ─── Servizio fatture ─────────────────────────────────────────────────────────
@@ -103,7 +124,7 @@ export const fatturaService = {
     // Ordine del registro: anno e progressivo decrescenti. Il numero viene
     // prima della data perché è l'ordine con cui le fatture sono state emesse;
     // una fattura retrodatata altrimenti comparirebbe fuori sequenza.
-    return filtered.sort((a, b) => {
+    filtered.sort((a, b) => {
       const ka = chiaveNumero(a.invoiceNumber)
       const kb = chiaveNumero(b.invoiceNumber)
       if (ka.anno !== kb.anno) return kb.anno - ka.anno
@@ -113,6 +134,7 @@ export const fatturaService = {
         a.id.localeCompare(b.id)
       )
     })
+    return unisciSerie(filtered)
   },
 
   getInvoices(query: InvoiceQuery): PaginatedInvoices {
@@ -133,23 +155,17 @@ export const fatturaService = {
   },
 
   /**
-   * Restituisce il prossimo numero fattura disponibile nel formato "N/YYYY".
+   * Il prossimo numero definitivo nella serie del tipo: "N/AAAA" per le
+   * cartacee, "NE/AAAA" per le elettroniche. Le bozze hanno numeri provvisori
+   * e non contano.
    */
-  /** Il prossimo numero definitivo: le bozze hanno numeri provvisori e non contano. */
-  getNextInvoiceNumber(): string {
-    const year = new Date().getFullYear()
-    const all = getAll().filter((inv) => !inv.bozza)
-    const thisYear = all.filter((inv) =>
-      inv.invoiceNumber?.endsWith(`/${year}`),
+  getNextInvoiceNumber(tipo: InvoiceType): string {
+    const emesse = getAll().filter((inv) => !inv.bozza)
+    return prossimoNumeroFattura(
+      emesse.map((inv) => inv.invoiceNumber),
+      serieDelTipo(tipo),
+      String(new Date().getFullYear()),
     )
-    if (thisYear.length === 0) return `1/${year}`
-    const maxNum = Math.max(
-      ...thisYear.map((inv) => {
-        const n = parseInt(inv.invoiceNumber.split('/')[0], 10)
-        return isNaN(n) ? 0 : n
-      }),
-    )
-    return `${maxNum + 1}/${year}`
   },
 
   /**
@@ -157,16 +173,12 @@ export const fatturaService = {
    * altre bozze, così due bozze non si confondono. Al ritorno della rete
    * `numberDrafts` assegna quello definitivo.
    */
-  getNextDraftNumber(): string {
-    const year = new Date().getFullYear()
-    const progressivo = (n: string) => parseInt(n.split('/')[0], 10) || 0
-    const massimo = Math.max(
-      0,
-      ...getAll()
-        .filter((inv) => inv.invoiceNumber?.endsWith(`/${year}`))
-        .map((inv) => progressivo(inv.invoiceNumber)),
+  getNextDraftNumber(tipo: InvoiceType): string {
+    return prossimoNumeroFattura(
+      getAll().map((inv) => inv.invoiceNumber),
+      serieDelTipo(tipo),
+      String(new Date().getFullYear()),
     )
-    return `${massimo + 1}/${year}`
   },
 
   hasDrafts(): boolean {
@@ -191,8 +203,9 @@ export const fatturaService = {
    * Verifica se un numero fattura è già usato (esclude opzionalmente un id).
    */
   isDuplicateNumber(invoiceNumber: string, excludeId?: string): boolean {
+    const cercato = invoiceNumber.toUpperCase()
     return getAll().some(
-      (inv) => inv.invoiceNumber === invoiceNumber && inv.id !== excludeId,
+      (inv) => inv.invoiceNumber?.toUpperCase() === cercato && inv.id !== excludeId,
     )
   },
 

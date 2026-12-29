@@ -157,6 +157,36 @@ describe('fatture con lo stesso numero', () => {
     expect(bozze.map((f) => f.invoiceNumber)).toEqual(['6/2026', '5/2026'])
   })
 
+  it('rinumera dentro la serie: 15 e 15E non sono doppioni', () => {
+    const remoto: Archivio = { fatture: arr({ id: 'a', invoiceNumber: '15/2026' }, { id: 'b', invoiceNumber: '2E/2026' }) }
+    const fuso: Archivio = {
+      fatture: arr(
+        { id: 'a', invoiceNumber: '15/2026' },
+        { id: 'b', invoiceNumber: '2E/2026' },
+        { id: 'c', invoiceNumber: '2E/2026' },
+        { id: 'd', invoiceNumber: '15E/2025' },
+      ),
+    }
+    const { rinumerate } = rinumeraFattureDuplicate(fuso, remoto, adesso)
+    expect(rinumerate).toEqual([{ id: 'c', da: '2E/2026', a: '3E/2026' }])
+  })
+
+  it('una fattura passata qui alle elettroniche cede il numero a quella già pubblicata', () => {
+    const remoto: Archivio = { fatture: arr({ id: 'a', invoiceNumber: '8/2026' }, { id: 'tel', invoiceNumber: '1E/2026' }) }
+    const fuso: Archivio = { fatture: arr({ id: 'a', invoiceNumber: '1E/2026' }, { id: 'tel', invoiceNumber: '1E/2026' }) }
+    const { rinumerate } = rinumeraFattureDuplicate(fuso, remoto, adesso)
+    expect(rinumerate).toEqual([{ id: 'a', da: '1E/2026', a: '2E/2026' }])
+  })
+
+  it('una bozza arrivata sul cloud col numero provvisorio non vince su una fattura emessa', () => {
+    const remoto: Archivio = {
+      fatture: arr({ id: 'b', invoiceNumber: '1E/2026', bozza: true }, { id: 'tel', invoiceNumber: '1E/2026' }),
+    }
+    const fuso: Archivio = { fatture: arr({ id: 'b', invoiceNumber: '1E/2026' }, { id: 'tel', invoiceNumber: '1E/2026' }) }
+    const { rinumerate } = rinumeraFattureDuplicate(fuso, remoto, adesso)
+    expect(rinumerate).toEqual([{ id: 'b', da: '1E/2026', a: '2E/2026' }])
+  })
+
   it('non tocca nulla senza doppioni', () => {
     const fuso: Archivio = { fatture: arr({ id: 'a', invoiceNumber: '1/2026' }, { id: 'b', invoiceNumber: '1/2025' }) }
     const esito = rinumeraFattureDuplicate(fuso, {}, adesso)

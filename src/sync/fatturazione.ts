@@ -1,8 +1,9 @@
 /**
  * Fatturazione da più dispositivi (CR §6.1, D2 rivista il 26/11/2026).
  *
- * Una sola serie NUM/ANNO, ma nessun dispositivo blocca l'altro: online
- * desktop e telefono fatturano quando vogliono, anche insieme.
+ * Una serie NUM/ANNO per le cartacee e una NUME/ANNO per le elettroniche,
+ * comuni ai dispositivi, ma nessuno blocca l'altro: online desktop e telefono
+ * fatturano quando vogliono, anche insieme.
  *
  * - Prima di calcolare il numero si scarica l'ultima versione dal cloud.
  * - Subito dopo la fattura si pubblica. Se nel frattempo l'altro dispositivo

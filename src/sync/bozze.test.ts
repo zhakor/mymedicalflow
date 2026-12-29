@@ -65,6 +65,25 @@ describe('numerazione delle bozze', () => {
     expect(numerate[0].numero).toBe('1/2027')
   })
 
+  it('numera cartacee ed elettroniche ognuna nella sua serie, senza confrontare le date fra serie', () => {
+    const { numerate } = numeraBozze(
+      [
+        emessa('a', '14/2026', '2026-11-24'),
+        // Elettronica di prima della separazione: occupa un numero delle cartacee
+        { ...emessa('vecchia', '15/2026', '2026-11-20'), invoiceType: 'elettronica' },
+        { ...emessa('e', '3E/2026', '2026-11-20'), invoiceType: 'elettronica' },
+        { ...bozza('be', '2026-11-22', '2026-11-26T09:00:00.000Z'), invoiceType: 'elettronica' },
+        { ...bozza('bc', '2026-11-26', '2026-11-26T09:30:00.000Z'), invoiceType: 'cartacea' },
+      ],
+      '2026-11-26',
+      ADESSO,
+    )
+    expect(numerate).toEqual([
+      { id: 'be', numero: '4E/2026', data: '2026-11-22', dataSpostata: false },
+      { id: 'bc', numero: '16/2026', data: '2026-11-26', dataSpostata: false },
+    ])
+  })
+
   it('senza bozze restituisce lo stesso elenco', () => {
     const fatture = [emessa('a', '1/2026', '2026-01-10')]
     expect(numeraBozze(fatture, '2026-11-26', ADESSO).fatture).toBe(fatture)

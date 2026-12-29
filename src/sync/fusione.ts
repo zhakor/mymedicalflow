@@ -8,6 +8,7 @@
  * stato eliminato da quella parte: per questo non servono cancellazioni logiche.
  */
 
+import { leggiNumeroFattura, prossimoNumeroFattura } from '../types/fattura'
 import type { Archivio } from './cifratura'
 
 export type Scelta = 'locale' | 'remoto'
@@ -134,18 +135,13 @@ interface FatturaMinima {
   bozza?: boolean
 }
 
-function parteNumero(numero: string): { progressivo: number; anno: string } {
-  const [p, anno = ''] = (numero ?? '').split('/')
-  const progressivo = parseInt(p, 10)
-  return { progressivo: Number.isNaN(progressivo) ? 0 : progressivo, anno }
-}
-
 /**
  * Due dispositivi possono assegnare lo stesso numero se creano una fattura
  * senza vedere quella dell'altro. Vince la fattura già pubblicata (presente in
- * `remoto`); quelle nate su questo dispositivo prendono il primo numero libero
- * dello stesso anno. Restituisce l'archivio aggiornato e le rinumerazioni, da
- * mostrare all'utente: un documento già generato va rifatto.
+ * `remoto` con quel numero); quelle nate su questo dispositivo, o passate qui
+ * all'altra serie cambiando tipo, prendono il primo numero libero della stessa
+ * serie e dello stesso anno. Restituisce l'archivio aggiornato e le
+ * rinumerazioni, da mostrare all'utente: un documento già generato va rifatto.
  *
  * Le bozze restano fuori: il loro numero è provvisorio e non deve né
  * spostare il "primo numero libero" (lascerebbe buchi nella serie) né essere
@@ -161,6 +157,12 @@ export function rinumeraFattureDuplicate(
 
   const fatture = JSON.parse(grezzo) as FatturaMinima[]
   const pubblicate = comeRecord(remoto[CHIAVE_FATTURE]) ?? new Map<string, string>()
+  const pubblicataColSuoNumero = (f: FatturaMinima): boolean => {
+    const testo = pubblicate.get(f.id)
+    if (!testo) return false
+    const pubblicata = JSON.parse(testo) as FatturaMinima
+    return !pubblicata.bozza && pubblicata.invoiceNumber === f.invoiceNumber
+  }
   const definitive = fatture.filter((f) => !f.bozza)
 
   const perNumero = new Map<string, FatturaMinima[]>()
@@ -170,23 +172,19 @@ export function rinumeraFattureDuplicate(
     perNumero.set(f.invoiceNumber, gruppo)
   }
 
-  const massimoPerAnno = new Map<string, number>()
-  for (const f of definitive) {
-    const { progressivo, anno } = parteNumero(f.invoiceNumber)
-    massimoPerAnno.set(anno, Math.max(massimoPerAnno.get(anno) ?? 0, progressivo))
-  }
-
   const rinumerate: Rinumerazione[] = []
   for (const [numero, gruppo] of perNumero) {
     if (gruppo.length < 2) continue
     // Se nessuna è pubblicata (caso impossibile dopo una fusione) se ne tiene una.
-    const daTenere = gruppo.find((f) => pubblicate.has(f.id)) ?? gruppo[0]
-    const { anno } = parteNumero(numero)
+    const daTenere = gruppo.find(pubblicataColSuoNumero) ?? gruppo[0]
+    const { serie, anno } = leggiNumeroFattura(numero)
     for (const f of gruppo) {
-      if (f === daTenere || pubblicate.has(f.id)) continue
-      const prossimo = (massimoPerAnno.get(anno) ?? 0) + 1
-      massimoPerAnno.set(anno, prossimo)
-      const nuovo = `${prossimo}/${anno}`
+      if (f === daTenere || pubblicataColSuoNumero(f)) continue
+      const nuovo = prossimoNumeroFattura(
+        definitive.map((d) => d.invoiceNumber),
+        serie,
+        anno,
+      )
       rinumerate.push({ id: f.id, da: f.invoiceNumber, a: nuovo })
       f.invoiceNumber = nuovo
       f.updatedAt = adesso()

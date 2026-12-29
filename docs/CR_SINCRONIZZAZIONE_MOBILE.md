@@ -132,7 +132,7 @@ Procedura generale: prima dell'operazione si **sincronizza in modo bloccante** r
 
 ### 6.1 Fatturazione da più dispositivi (D2, rivista il 26/11/2026)
 
-La numerazione è una sola serie `NUM/ANNO`, ma **nessun dispositivo blocca l'altro**: online desktop e telefono fatturano quando vogliono, anche insieme. Il turno di fatturazione (un dispositivo alla volta) è stato tolto. Codice: `src/sync/fatturazione.ts`.
+Le serie sono due, comuni a PC e telefono: `NUM/ANNO` per le cartacee e `NUME/ANNO` per le elettroniche (`3/2026` e `3E/2026`, dal 29/12/2026). Le elettroniche emesse prima conservano il numero senza `E`, che resta occupato nella serie delle cartacee: per questo la serie si legge dal numero e non dal tipo (`leggiNumeroFattura` in `src/types/fattura.ts`). Una fattura che cambia tipo prende il prossimo numero dell'altra serie. **Nessun dispositivo blocca l'altro**: online desktop e telefono fatturano quando vogliono, anche insieme. Il turno di fatturazione (un dispositivo alla volta) è stato tolto. Codice: `src/sync/fatturazione.ts`.
 
 | Situazione | Desktop | Telefono |
 |---|---|---|

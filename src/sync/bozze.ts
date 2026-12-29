@@ -9,11 +9,16 @@
  * La numerazione deve restare coerente con le date: se la data della bozza è
  * precedente all'ultima fattura dello stesso anno (per esempio una emessa dal
  * telefono nel frattempo), la bozza prende la data in cui viene numerata.
+ * Cartacee ed elettroniche hanno serie separate: numeri e date si confrontano
+ * solo dentro la stessa serie.
  */
+
+import { leggiNumeroFattura, prossimoNumeroFattura, serieDelTipo, type InvoiceType } from '../types/fattura'
 
 export interface FatturaNumerabile {
   id: string
   invoiceNumber: string
+  invoiceType?: InvoiceType
   /** YYYY-MM-DD */
   issueDate: string
   createdAt: string
@@ -30,10 +35,6 @@ export interface Numerazione {
 }
 
 const anno = (data: string) => data.slice(0, 4)
-const progressivo = (numero: string) => {
-  const n = parseInt(numero.split('/')[0], 10)
-  return Number.isNaN(n) ? 0 : n
-}
 
 /**
  * Numera le bozze nell'ordine in cui sono state create.
@@ -52,16 +53,18 @@ export function numeraBozze<T extends FatturaNumerabile>(
   const aggiornate = new Map<string, T>()
 
   for (const b of bozze) {
+    const serie = serieDelTipo(b.invoiceType)
     const ultimaData = emesse
-      .filter((e) => anno(e.data) === anno(b.issueDate))
+      .filter((e) => leggiNumeroFattura(e.numero).serie === serie && anno(e.data) === anno(b.issueDate))
       .reduce((max, e) => (e.data > max ? e.data : max), '')
     const dataSpostata = b.issueDate < ultimaData
     const data = dataSpostata ? (oggi > ultimaData ? oggi : ultimaData) : b.issueDate
 
-    const ultimo = emesse
-      .filter((e) => e.numero.endsWith(`/${anno(data)}`))
-      .reduce((max, e) => Math.max(max, progressivo(e.numero)), 0)
-    const numero = `${ultimo + 1}/${anno(data)}`
+    const numero = prossimoNumeroFattura(
+      emesse.map((e) => e.numero),
+      serie,
+      anno(data),
+    )
 
     const { bozza: _bozza, ...resto } = b
     aggiornate.set(b.id, { ...resto, invoiceNumber: numero, issueDate: data, updatedAt: adesso } as T)

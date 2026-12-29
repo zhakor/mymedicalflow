@@ -10,7 +10,8 @@
  * Drive alla configurazione (CR §8).
  *
  * In modifica il numero resta quello assegnato: cambiarlo a mano romperebbe la
- * numerazione condivisa. Il documento si rigenera solo se richiesto, perché
+ * numerazione condivisa. Fa eccezione il cambio di tipo, che porta la fattura
+ * nella serie delle elettroniche o delle cartacee con un numero nuovo. Il documento si rigenera solo se richiesto, perché
  * prende anche la data di oggi.
  */
 
@@ -30,6 +31,8 @@ import { validateInvoice, hasInvoiceErrors, type InvoiceFormErrors } from '@desk
 import {
   STAMP_DUTY_AMOUNT,
   STAMP_DUTY_THRESHOLD,
+  leggiNumeroFattura,
+  serieDelTipo,
   type GeneratedInvoiceFile,
   type Invoice,
   type InvoiceInput,
@@ -238,7 +241,14 @@ export function ModuloFattura({ id, pazienteId }: { id?: string; pazienteId?: st
     return false
   }
 
-  /** Modifica: un salvataggio normale, il numero non cambia. Pubblica il motore in sottofondo. */
+  /** Il nuovo tipo vuole un numero dell'altra serie. Le elettroniche di prima della separazione non hanno la "E". */
+  const cambiaSerie = (f: Invoice) =>
+    tipo !== f.invoiceType && leggiNumeroFattura(f.invoiceNumber).serie !== serieDelTipo(tipo)
+
+  /**
+   * Modifica: un salvataggio normale, il numero non cambia e pubblica il motore
+   * in sottofondo. Se cambia serie, il numero si assegna come all'emissione.
+   */
   async function salvaModifiche() {
     // Il numero attuale: può essere cambiato sul PC mentre il modulo era aperto
     const attuale = fatturaService.getById(originale!.id)
@@ -251,14 +261,30 @@ export function ModuloFattura({ id, pazienteId }: { id?: string; pazienteId?: st
 
     setEmettendo(true)
     try {
-      const salvata = fatturaService.update(attuale.id, datiDaSalvare(attuale.invoiceNumber))
+      const serieNuova = cambiaSerie(attuale)
+      if (serieNuova && !attuale.bozza) {
+        await emettiFattura(async () =>
+          fatturaService.update(attuale.id, datiDaSalvare(fatturaService.getNextInvoiceNumber(tipo))),
+        )
+      } else {
+        // Una bozza del PC ha comunque un numero provvisorio
+        const numero = serieNuova ? fatturaService.getNextDraftNumber(tipo) : attuale.invoiceNumber
+        fatturaService.update(attuale.id, datiDaSalvare(numero))
+      }
+      const salvata = fatturaService.getById(attuale.id)
       if (!salvata) throw new Error('La fattura non è stata trovata durante il salvataggio.')
       const conNuovoDocumento = salvata.invoiceType === 'cartacea' && conDocumento
       if (conNuovoDocumento) await allegaDocumento(salvata)
-      avvisa(conNuovoDocumento ? 'Fattura e documento aggiornati.' : 'Fattura aggiornata.')
+      const conNumero = serieNuova ? ` Ora è la n. ${salvata.invoiceNumber}.` : ''
+      avvisa((conNuovoDocumento ? 'Fattura e documento aggiornati.' : 'Fattura aggiornata.') + conNumero)
       chiudi()
     } catch (err) {
-      avvisa(messaggio(err), 'errore')
+      avvisa(
+        err instanceof FatturazioneOffline
+          ? "Serve la connessione per cambiare tipo: la fattura prende un numero dell'altra serie."
+          : messaggio(err),
+        'errore',
+      )
     } finally {
       setEmettendo(false)
     }
@@ -266,13 +292,13 @@ export function ModuloFattura({ id, pazienteId }: { id?: string; pazienteId?: st
 
   async function emetti() {
     // Il numero si assegna all'emissione: qui se ne valida solo il resto
-    if (!valida(fatturaService.getNextInvoiceNumber())) return
+    if (!valida(fatturaService.getNextInvoiceNumber(tipo))) return
 
     setEmettendo(true)
     try {
       let id = ''
       await emettiFattura(async () => {
-        id = fatturaService.create(comeInput(fatturaService.getNextInvoiceNumber())).id
+        id = fatturaService.create(comeInput(fatturaService.getNextInvoiceNumber(tipo))).id
       })
       // Pubblicata: il numero ora è definitivo, anche se il PC ha appena usato lo stesso
       const fattura = fatturaService.getById(id)
@@ -335,9 +361,10 @@ export function ModuloFattura({ id, pazienteId }: { id?: string; pazienteId?: st
     )
   }
 
-  const prossimo = fatturaService.getNextInvoiceNumber()
-  // In modifica il numero attuale, anche se è stato rinumerato mentre il modulo era aperto
-  const numeroAttuale = originale ? (fatturaService.getById(originale.id)?.invoiceNumber ?? originale.invoiceNumber) : null
+  const prossimo = fatturaService.getNextInvoiceNumber(tipo)
+  // In modifica la fattura attuale: può essere stata rinumerata mentre il modulo era aperto
+  const attuale = originale && (fatturaService.getById(originale.id) ?? originale)
+  const numeroAttuale = attuale?.invoiceNumber ?? null
   const documentoAttuale = originale?.invoiceType === 'cartacea' && tipo === 'cartacea' ? originale.generatedFile : undefined
   // Elettronica: l'azienda, o il paziente se manca
   const intestatario = originale
@@ -411,7 +438,12 @@ export function ModuloFattura({ id, pazienteId }: { id?: string; pazienteId?: st
           )}
           <div className="flex items-start gap-2.5 rounded-xl border border-teal-100 dark:border-teal-800 bg-teal-50 dark:bg-teal-900/20 px-3 py-2.5">
             <Hash size={16} className="mt-0.5 shrink-0 text-teal-600 dark:text-teal-400" />
-            {numeroAttuale ? (
+            {attuale && cambiaSerie(attuale) ? (
+              <p className="text-sm text-teal-800 dark:text-teal-300">
+                Era la n. {numeroAttuale}: cambiando tipo prende un numero dell'altra serie, ora il prossimo libero è{' '}
+                <span className="font-semibold">{prossimo}</span>.
+              </p>
+            ) : numeroAttuale ? (
               <p className="text-sm text-teal-800 dark:text-teal-300">
                 Fattura <span className="font-semibold">n. {numeroAttuale}</span>. Il numero resta quello assegnato all'emissione.
               </p>

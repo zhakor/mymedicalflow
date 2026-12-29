@@ -150,7 +150,7 @@ export function archivioDemo(): Archivio {
     const bollo = importo > 77.47 ? 2 : 0
     const fattura: Invoice = {
       id: `demo-fat-${n + 1}`,
-      invoiceNumber: `${n + 1}/${anno}`,
+      invoiceNumber: tipo === 'elettronica' ? `1E/${anno}` : `${n + 1}/${anno}`,
       patientId: p.id,
       patientFiscalCode: p.fiscalCode!,
       patientFirstName: p.firstName,

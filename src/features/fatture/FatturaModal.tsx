@@ -10,6 +10,8 @@ import {
   INVOICE_STATUS_OPTIONS,
   STAMP_DUTY_THRESHOLD,
   STAMP_DUTY_AMOUNT,
+  leggiNumeroFattura,
+  serieDelTipo,
 } from '../../types/fattura'
 import { validateInvoice, hasInvoiceErrors, type InvoiceFormErrors } from './fatturaValidation'
 import { fatturaService } from '../../lib/fatturaService'
@@ -114,7 +116,7 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
   const [form, setForm] = useState<FormState>(
     invoice ? invoiceToForm(invoice) : {
       ...EMPTY_FORM,
-      invoiceNumber: fatturaService.getNextInvoiceNumber(),
+      invoiceNumber: fatturaService.getNextInvoiceNumber('cartacea'),
       issueDate: new Date().toISOString().slice(0, 10),
     },
   )
@@ -184,6 +186,22 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
     }
   }
 
+  /**
+   * Il numero dopo un cambio di tipo: resta se è già della serie giusta,
+   * altrimenti è il prossimo dell'altra. Tornando al tipo di partenza torna
+   * il numero di partenza.
+   */
+  function numeroPerTipo(tipo: InvoiceType | '', attuale: string): string {
+    if (invoice && tipo === invoice.invoiceType) return invoice.invoiceNumber
+    if (leggiNumeroFattura(attuale).serie === serieDelTipo(tipo)) return attuale
+    return invoice?.bozza
+      ? fatturaService.getNextDraftNumber(tipo || 'cartacea')
+      : fatturaService.getNextInvoiceNumber(tipo || 'cartacea')
+  }
+
+  // Il numero automatico di una fattura già emessa cambia solo passando all'altra serie
+  const cambiaSerie = automatica && !!invoice && !invoice.bozza && form.invoiceNumber !== invoice.invoiceNumber
+
   /** Segnandola pagata si propone una data: oggi, o l'emissione per una fattura nuova. */
   function setStatus(value: string) {
     set('status', value)
@@ -243,14 +261,16 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
     const input = buildInput()
     const errs = validateInvoice(input, isEdit ? invoice!.id : undefined)
     // Il numero automatico si controlla al salvataggio, con i dati del cloud
-    if (automatica && !isEdit) delete errs.invoiceNumber
+    if (automatica && (!isEdit || cambiaSerie)) delete errs.invoiceNumber
     if (hasInvoiceErrors(errs)) {
       setErrors(errs)
       return
     }
     setSaving(true)
     try {
-      if (isEdit) {
+      if (cambiaSerie) {
+        onSaved(await passaAllAltraSerie(input))
+      } else if (isEdit) {
         fatturaService.update(invoice!.id, input)
         onSaved('Fattura aggiornata con successo.')
       } else if (!automatica) {
@@ -267,6 +287,27 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
   }
 
   /**
+   * Una fattura emessa che cambia tipo prende il prossimo numero dell'altra
+   * serie, calcolato come per una nuova sui dati appena scaricati dal cloud.
+   * Senza connessione non si fa: diventando una bozza potrebbe cambiare data.
+   */
+  async function passaAllAltraSerie(input: InvoiceInput): Promise<string> {
+    const { id } = invoice!
+    try {
+      await emettiFatturaPc(async () =>
+        fatturaService.update(id, { ...input, invoiceNumber: fatturaService.getNextInvoiceNumber(input.invoiceType) }),
+      )
+    } catch (err) {
+      if (!(err instanceof FatturazioneOffline)) throw err
+      throw new Error("per cambiare tipo serve la connessione, perché la fattura prende un numero dell'altra serie.")
+    }
+    const salvata = fatturaService.getById(id)
+    if (!salvata) throw new Error('è stata eliminata da un altro dispositivo.')
+    await aggiornaWord(salvata).catch(() => false)
+    return `Fattura aggiornata: il numero è diventato ${salvata.invoiceNumber}.`
+  }
+
+  /**
    * Il numero definitivo si calcola dopo aver scaricato le fatture del
    * telefono; senza connessione la fattura diventa una bozza con un numero
    * provvisorio. Se il Word era stato generato con un altro numero, si
@@ -278,7 +319,7 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
     let rete = 'Senza connessione'
     try {
       const { risultato, pubblicata } = await emettiFatturaPc(async () =>
-        fatturaService.create({ ...input, invoiceNumber: fatturaService.getNextInvoiceNumber() }),
+        fatturaService.create({ ...input, invoiceNumber: fatturaService.getNextInvoiceNumber(input.invoiceType) }),
       )
       creata = risultato
       if (!pubblicata) {
@@ -290,7 +331,7 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
       }
     } catch (err) {
       if (!(err instanceof FatturazioneOffline)) throw err
-      creata = fatturaService.create({ ...input, invoiceNumber: fatturaService.getNextDraftNumber(), bozza: true })
+      creata = fatturaService.create({ ...input, invoiceNumber: fatturaService.getNextDraftNumber(input.invoiceType), bozza: true })
       bozza = true
     }
     const word = await aggiornaWord(creata).catch(() => false)
@@ -450,6 +491,7 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
                   setForm((prev) => ({
                     ...prev,
                     invoiceType: tipo,
+                    invoiceNumber: numeroPerTipo(tipo, prev.invoiceNumber),
                     // Il Sistema TS riguarda solo le cartacee: passando a
                     // elettronica i dati vanno azzerati, altrimenti
                     // resterebbero nell'archivio senza essere più visibili.
@@ -474,7 +516,9 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
                     ? 'Provvisorio: il numero definitivo arriva al ritorno della rete.'
                     : automatica && !isEdit
                       ? 'Assegnato al salvataggio, dopo le fatture del telefono.'
-                      : undefined
+                      : cambiaSerie
+                        ? `Cambiando tipo prende un numero dell'altra serie (era ${invoice!.invoiceNumber}).`
+                        : undefined
                 }
               />
             </div>

@@ -58,7 +58,8 @@ pub struct IdDocumentoFiscale {
 pub struct VoceSpesa {
     pub tipo_spesa: String,
     pub importo: f64,
-    /// Alternativa a `natura_iva`: l'XSD le dichiara in `xs:choice`.
+    /// L'XSD la dichiara in `xs:choice` con `natura_iva`, ma se ci sono entrambe
+    /// si trasmettono entrambe: scelta del committente.
     pub aliquota_iva: Option<f64>,
     pub natura_iva: Option<String>,
 }

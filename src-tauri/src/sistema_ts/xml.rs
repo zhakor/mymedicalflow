@@ -92,11 +92,13 @@ fn scrivi_documento<W: std::io::Write>(
         elemento(w, "tipoSpesa", &voce.tipo_spesa)?;
         // xs:double: due decimali, come gli importi in fattura
         elemento(w, "importo", &format!("{:.2}", voce.importo))?;
-        // xs:choice: al massimo uno dei due
+        // L'XSD li vuole alternativi (xs:choice): compilati entrambi partono
+        // comunque entrambi, per scelta del committente
         if let Some(aliquota) = voce.aliquota_iva {
             // RateType impone il pattern [0-9]{1,3}\.[0-9]{2}
             elemento(w, "aliquotaIVA", &format!("{aliquota:.2}"))?;
-        } else if let Some(natura) = &voce.natura_iva {
+        }
+        if let Some(natura) = &voce.natura_iva {
             elemento(w, "naturaIVA", natura)?;
         }
         chiudi(w, "voceSpesa")?;
@@ -376,13 +378,19 @@ mod tests {
     }
 
     #[test]
-    fn aliquota_e_natura_non_convivono() {
+    fn aliquota_e_natura_si_scrivono_se_compilate() {
         let mut d = documento();
-        d.voci_spesa[0].aliquota_iva = None;
         d.voci_spesa[0].natura_iva = Some("N4".into());
         let xml = componi(&d);
+        assert!(
+            xml.contains("<doc:aliquotaIVA>0.00</doc:aliquotaIVA><doc:naturaIVA>N4</doc:naturaIVA>"),
+            "{xml}"
+        );
+
+        d.voci_spesa[0].aliquota_iva = None;
+        let xml = componi(&d);
         assert!(xml.contains("<doc:naturaIVA>N4</doc:naturaIVA>"));
-        assert!(!xml.contains("aliquotaIVA"), "xs:choice violato");
+        assert!(!xml.contains("aliquotaIVA"));
     }
 
     #[test]

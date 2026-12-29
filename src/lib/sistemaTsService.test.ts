@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fatturaService } from './fatturaService'
-import { avvisoCertificato, sistemaTsService, trasmetti, validaPerTrasmissione } from './sistemaTsService'
+import { avvisoCertificato, datiPerTrasmissione, sistemaTsService, trasmetti, validaPerTrasmissione } from './sistemaTsService'
 import { storageService } from './storageService'
 import { tasseService } from './tasseService'
 import { datiSistemaTsPredefiniti, esitoDaVerificare, naturaDaProporre } from '../types/sistemaTs'
@@ -86,7 +86,21 @@ describe('natura IVA', () => {
     expect(datiSistemaTsPredefiniti('2026-03-31', 'forfettario').aliquotaIva).toBeUndefined()
     expect(datiSistemaTsPredefiniti('2026-03-31', 'ordinario').naturaIva).toBe('N4')
     const f = { ...crea(), sistemaTs: datiSistemaTsPredefiniti('2026-03-31') }
-    expect(validaPerTrasmissione(f, null).mancanti).toContain('Aliquota IVA oppure natura IVA')
+    expect(validaPerTrasmissione(f, null).mancanti).toContain('Aliquota IVA o natura IVA, almeno una')
+  })
+
+  it('basta una fra aliquota e natura, e insieme partono tutte e due', () => {
+    const conIva = (iva: { aliquotaIva?: number; naturaIva?: string }) => {
+      const f = crea()
+      return { ...f, sistemaTs: { ...datiSistemaTsPredefiniti('2026-03-31'), ...iva } }
+    }
+    const manca = 'Aliquota IVA o natura IVA, almeno una'
+    expect(validaPerTrasmissione(conIva({ aliquotaIva: 0 }), null).mancanti).not.toContain(manca)
+    expect(validaPerTrasmissione(conIva({ naturaIva: 'N2.2' }), null).mancanti).not.toContain(manca)
+    expect(validaPerTrasmissione(conIva({ naturaIva: ' ' }), null).mancanti).toContain(manca)
+    const entrambe = conIva({ aliquotaIva: 0, naturaIva: 'N2.2' })
+    expect(validaPerTrasmissione(entrambe, null).mancanti.filter((m) => m.includes('IVA o'))).toEqual([])
+    expect(datiPerTrasmissione(entrambe, null)).toMatchObject({ aliquotaIva: 0, naturaIva: 'N2.2' })
   })
 
   it('segnala le fatture salvate con aliquota 0', () => {
@@ -96,6 +110,7 @@ describe('natura IVA', () => {
     expect(naturaDaProporre({ ...base, naturaIva: 'N2.2' }, 'forfettario')).toBeUndefined()
     expect(naturaDaProporre({ ...base, aliquotaIva: 0 }, 'ordinario')).toBe('N4')
     expect(naturaDaProporre({ ...base, aliquotaIva: 22 }, 'ordinario')).toBeUndefined()
+    expect(naturaDaProporre({ ...base, aliquotaIva: 0, naturaIva: 'N4' }, 'ordinario')).toBeUndefined()
     expect(naturaDaProporre({ ...base, aliquotaIva: 0 }, undefined)).toBeUndefined()
   })
 

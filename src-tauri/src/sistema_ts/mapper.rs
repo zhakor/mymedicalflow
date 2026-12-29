@@ -118,16 +118,9 @@ pub fn in_documento_spesa(dati: &DatiFatturaTs) -> Result<DocumentoSpesa, Errore
         mancanti.push("Pagamento tracciato indicato con SI oppure NO".into());
     }
 
-    // xs:choice: una delle due, mai entrambe
-    match (dati.aliquota_iva, dati.natura_iva.as_deref()) {
-        (Some(_), Some(n)) if !n.trim().is_empty() => {
-            mancanti.push("Aliquota IVA oppure natura IVA, non entrambe".into())
-        }
-        (None, None) => mancanti.push("Aliquota IVA oppure natura IVA".into()),
-        (None, Some(n)) if n.trim().is_empty() => {
-            mancanti.push("Aliquota IVA oppure natura IVA".into())
-        }
-        _ => {}
+    // Ne basta una; compilate entrambe partono entrambe
+    if dati.aliquota_iva.is_none() && dati.natura_iva.as_deref().unwrap_or("").trim().is_empty() {
+        mancanti.push("Aliquota IVA o natura IVA, almeno una".into());
     }
 
     // Senza opposizione il codice fiscale è indispensabile: è ciò che lega la
@@ -330,10 +323,12 @@ mod tests {
     }
 
     #[test]
-    fn rifiuta_aliquota_e_natura_insieme() {
+    fn accetta_aliquota_e_natura_insieme_o_una_sola() {
         let mut d = dati();
         d.natura_iva = Some("N4".into());
-        assert!(in_documento_spesa(&d).is_err(), "xs:choice violato");
+        let doc = in_documento_spesa(&d).unwrap();
+        assert_eq!(doc.voci_spesa[0].aliquota_iva, Some(0.0));
+        assert_eq!(doc.voci_spesa[0].natura_iva.as_deref(), Some("N4"));
 
         // Solo natura va bene
         d.aliquota_iva = None;

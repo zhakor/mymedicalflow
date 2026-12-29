@@ -95,7 +95,7 @@ export interface DatiSistemaTs {
    */
   tipoDocumento?: TipoDocumentoTs
   tipoSpesa: TipoSpesa
-  /** Alternativi fra loro, come impone l'`xs:choice` dell'XSD. */
+  /** Almeno uno dei due. L'XSD li vuole alternativi (`xs:choice`), ma se ci sono entrambi si inviano entrambi: scelta del committente. */
   aliquotaIva?: number
   naturaIva?: string
   pagamentoAnticipato?: boolean
@@ -114,7 +114,7 @@ export function naturaPerRegime(regime: Regime | undefined): string | undefined 
  */
 export function naturaDaProporre(dati: DatiSistemaTs, regime: Regime | undefined): string | undefined {
   const natura = naturaPerRegime(regime)
-  const stona = regime === 'forfettario' ? dati.naturaIva !== natura : dati.aliquotaIva === 0
+  const stona = regime === 'forfettario' ? dati.naturaIva !== natura : dati.aliquotaIva === 0 && dati.naturaIva !== natura
   return stona ? natura : undefined
 }
 

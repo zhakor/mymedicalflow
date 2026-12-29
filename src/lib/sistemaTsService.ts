@@ -86,14 +86,11 @@ export function validaPerTrasmissione(
   if (!ts.tipoSpesa) mancanti.push('Tipo di spesa')
   if (!ts.pagamentoTracciato) mancanti.push('Indicazione di pagamento tracciato')
 
-  // Aliquota e natura IVA sono alternative: l'XSD le dichiara in xs:choice
+  // Ne basta una; compilate entrambe partono entrambe
   const haAliquota = ts.aliquotaIva !== undefined && ts.aliquotaIva !== null
   const haNatura = !!ts.naturaIva?.trim()
-  if (haAliquota && haNatura) {
-    mancanti.push('Indica aliquota IVA oppure natura IVA, non entrambe')
-  }
   if (!haAliquota && !haNatura) {
-    mancanti.push('Aliquota IVA oppure natura IVA')
+    mancanti.push('Aliquota IVA o natura IVA, almeno una')
   }
 
   // Il codice fiscale dell'assistito può mancare solo in caso di opposizione

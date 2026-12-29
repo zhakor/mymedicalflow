@@ -3,7 +3,7 @@ import { Calculator, Settings2 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { annoDi, calcolaAnno, incassiDaFatture } from '../../lib/calcoloTasse'
+import { annoDi, calcolaAnno, datiAnno, incassiDaFatture } from '../../lib/calcoloTasse'
 import type { Situazione } from '../../lib/calcoloTasse'
 import { oggiIso } from '../../lib/esportaFatture'
 import { fatturaService } from '../../lib/fatturaService'
@@ -11,7 +11,7 @@ import { useFatturaStore } from '../../stores/fatturaStore'
 import { useTasseStore } from '../../stores/tasseStore'
 import type { Versamento } from '../../types/tasse'
 import { IncassiTab } from './IncassiTab'
-import { FondoModal, IncassiEsterniModal, SpeseModal, VersamentoModal } from './Modali'
+import { AliquoteModal, FondoModal, IncassiEsterniModal, SpeseModal, VersamentoModal } from './Modali'
 import { Panoramica, quotaSuggerita } from './Panoramica'
 import { OCCUPAZIONI } from './ProfiloFiscaleCard'
 import { ProfiloFiscaleModal } from './ProfiloFiscaleModal'
@@ -27,11 +27,12 @@ const SCHEDE = {
 } as const
 type Scheda = keyof typeof SCHEDE
 
-type Finestra =
-  | { tipo: 'profilo' | 'spese' | 'esterni' | 'fondo' }
+export type Finestra =
+  | { tipo: 'profilo' | 'spese' | 'esterni' | 'fondo' | 'aliquote' }
   | { tipo: 'versamento'; versamento: Versamento | null }
 
-export function TassePage() {
+/** `finestre`: chi le tiene aperte, se non la pagina stessa (sul telefono la cronologia). */
+export function TassePage({ finestre }: { finestre?: [Finestra | null, (f: Finestra | null) => void] }) {
   const dati = useTasseStore((s) => s.dati)
   const { profilo, anni, versamenti } = dati
   // `result` cambia a ogni modifica delle fatture, anche arrivata dal cloud
@@ -45,11 +46,13 @@ export function TassePage() {
   const [anno, setAnno] = useState(corrente)
   const [schedaScelta, setScheda] = useState<Scheda>('panoramica')
   // La configurazione si apre da sola finché non esiste un profilo
-  const [finestra, setFinestra] = useState<Finestra | null>(profilo ? null : { tipo: 'profilo' })
+  const proprie = useState<Finestra | null>(profilo ? null : { tipo: 'profilo' })
+  const [finestra, setFinestra] = finestre ?? proprie
 
   const incassi = useMemo(() => incassiDaFatture(anno, fatture), [anno, fatture])
   const situazione = useMemo(() => calcolaAnno(anno, dati, incassi), [anno, dati, incassi])
-  const scelte = anni.find((a) => a.id === String(anno))
+  const scelte = datiAnno(anno, anni)
+  const ripreso = scelte && !anni.includes(scelte)
   // L'ordinario non ha stime: restano spese, incassi e profilo
   const schede: Scheda[] =
     situazione.stato === 'ordinario' ? ['calcolo', 'incassi', 'profilo'] : (Object.keys(SCHEDE) as Scheda[])
@@ -76,7 +79,7 @@ export function TassePage() {
           <p className="text-sm font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
             {scelte ? `Regime ${scelte.regime} · ${OCCUPAZIONI[scelte.occupazione]}` : 'Imposta e contributi'}
           </p>
-          <h2 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Tasse</h2>
+          <h2 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white max-sm:hidden">Tasse</h2>
         </div>
         {profilo && (
           <div className="flex items-center gap-3">
@@ -121,6 +124,14 @@ export function TassePage() {
               </p>
             </Avviso>
           )}
+          {ripreso && (
+            <Avviso tono="info" azione={<Azione onClick={configura}>Modifica</Azione>}>
+              <p>
+                Per il {anno} valgono i dati e le aliquote dell'anno prima. Cambiali solo se qualcosa è diverso: le aliquote
+                INPS sono in Calcolo e spese.
+              </p>
+            </Avviso>
+          )}
           {incassi.senzaData.length > 0 && scheda !== 'incassi' && (
             <Avviso azione={<Azione onClick={() => setScheda('incassi')}>Completa</Azione>}>
               <p>
@@ -155,7 +166,7 @@ export function TassePage() {
 
           <Riepilogo situazione={situazione} incompleto={incassi.senzaData.length > 0} />
 
-          <div role="tablist" aria-label="Sezioni" className="flex flex-wrap gap-x-1 border-b border-gray-200 dark:border-gray-800">
+          <div role="tablist" aria-label="Sezioni" className="flex flex-wrap gap-x-1 border-b border-gray-200 dark:border-gray-800 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden">
             {schede.map((s) => (
               <button
                 key={s}
@@ -203,7 +214,7 @@ export function TassePage() {
                 onFondo={() => setFinestra({ tipo: 'fondo' })}
               />
             ) : scheda === 'calcolo' ? (
-              <Calcolo situazione={situazione} anno={scelte} onSpese={() => setFinestra({ tipo: 'spese' })} />
+              <Calcolo situazione={situazione} anno={scelte} onSpese={() => setFinestra({ tipo: 'spese' })} onAliquote={() => setFinestra({ tipo: 'aliquote' })} />
             ) : (
               <Profilo situazione={situazione} profilo={profilo} anno={scelte} onModifica={configura} />
             )}
@@ -222,6 +233,7 @@ export function TassePage() {
       )}
       {scelte && finestra?.tipo === 'spese' && <SpeseModal anno={scelte} onClose={chiudi} />}
       {scelte && finestra?.tipo === 'esterni' && <IncassiEsterniModal anno={scelte} onClose={chiudi} />}
+      {scelte && finestra?.tipo === 'aliquote' && <AliquoteModal anno={scelte} onClose={chiudi} />}
       {scelte && finestra?.tipo === 'fondo' && (
         <FondoModal anno={scelte} quotaSuggerita={quotaSuggerita(situazione.stima)} onClose={chiudi} />
       )}
@@ -258,13 +270,13 @@ function Riepilogo({ situazione, incompleto }: { situazione: Situazione; incompl
         },
   ]
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 max-sm:gap-3 xl:grid-cols-4">
       {carte.map((c) => {
         const piena = 'evidenza' in c && !!c.valore
         return (
           <Card key={c.nome} padding="sm" className={clsx(piena && '!border-teal-700 !bg-teal-700')}>
             <p className={clsx('text-sm', piena ? 'text-teal-50' : 'text-gray-500 dark:text-gray-400')}>{c.nome}</p>
-            <p className={clsx('mt-1 text-2xl font-bold tabular-nums', piena ? 'text-white' : 'text-gray-900 dark:text-white')}>
+            <p className={clsx('mt-1 text-2xl font-bold tabular-nums max-sm:text-lg', piena ? 'text-white' : 'text-gray-900 dark:text-white')}>
               {c.valore ?? '–'}
             </p>
             <p className={clsx('mt-1 text-xs', piena ? 'text-teal-50' : 'text-gray-500 dark:text-gray-400')}>{c.nota}</p>

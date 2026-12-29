@@ -160,11 +160,12 @@ function Scadenze({ stima, anno, versamenti }: { stima: Stima; anno: number; ver
   const senzaAcconti = stima.accontiInps === null
   const righe = [
     {
-      quando: termine.etichetta.split(',')[0],
+      // «20 luglio (proroga)» diventa «20 luglio 2026 (proroga)»
+      quando: termine.etichetta.split(',')[0].replace(/^\d+ [a-z]+/, `$& ${pagamento}`),
       cosa: senzaAcconti ? `Saldo ${anno}` : `Saldo ${anno} e primo acconto ${pagamento}`,
       s: prima,
     },
-    ...(senzaAcconti ? [] : [{ quando: '30 novembre', cosa: `Secondo acconto ${pagamento}`, s: seconda }]),
+    ...(senzaAcconti ? [] : [{ quando: `30 novembre ${pagamento}`, cosa: `Secondo acconto ${pagamento}`, s: seconda }]),
   ]
   const versato = prima.versato + seconda.versato
 
@@ -177,7 +178,7 @@ function Scadenze({ stima, anno, versamenti }: { stima: Stima; anno: number; ver
           <select
             value={termine.id}
             onChange={(e) => setScelto(e.target.value)}
-            className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-2 py-1.5 text-sm text-gray-900 dark:text-white"
+            className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-2 py-1.5 text-sm text-gray-900 dark:text-white max-sm:min-h-[44px] max-sm:text-base"
           >
             {termini.map((t) => (
               <option key={t.id} value={t.id}>
@@ -188,7 +189,28 @@ function Scadenze({ stima, anno, versamenti }: { stima: Stima; anno: number; ver
         </label>
       }
     >
-      <div className="overflow-x-auto">
+      {/* Sul telefono la tabella nasconderebbe il totale oltre il bordo */}
+      <ul className="divide-y divide-gray-100 dark:divide-gray-800 sm:hidden">
+        {righe.map((r) => (
+          <li key={r.quando} className="py-3 first:pt-0">
+            <p className="flex items-center justify-between gap-3 font-semibold tabular-nums text-gray-900 dark:text-white">
+              {r.quando}
+              <span>{importo(r.s.totale)}</span>
+            </p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">{r.cosa}</p>
+            <Righe>
+              <Riga voce="Imposta">{importo(r.s.imposta)}</Riga>
+              <Riga voce="INPS">{importo(r.s.inps)}</Riga>
+              {r.s.maggiorazione > 0 && <Riga voce="Maggiorazione">{importo(r.s.maggiorazione)}</Riga>}
+            </Righe>
+          </li>
+        ))}
+        <li className="flex items-center justify-between gap-3 pt-3 text-sm font-semibold tabular-nums text-gray-900 dark:text-white">
+          {versato > 0 ? 'Ancora da versare' : 'Totale previsto'}
+          <span>{importo(prima.totale + seconda.totale)}</span>
+        </li>
+      </ul>
+      <div className="overflow-x-auto max-sm:hidden">
         <table className="w-full min-w-[560px] text-sm">
           <thead>
             <tr className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">

@@ -3,13 +3,14 @@ import type { ReactNode } from 'react'
 import { clsx } from 'clsx'
 import { Input } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
-import { annoDi } from '../../lib/calcoloTasse'
+import { aggiungiF24, aliquoteInps, annoDi, datiAnno, giaRegistrato, leggiImporto, vociF24 } from '../../lib/calcoloTasse'
+import type { VoceF24 } from '../../lib/calcoloTasse'
 import { oggiIso } from '../../lib/esportaFatture'
 import { useTasseStore } from '../../stores/tasseStore'
-import type { AnnoFiscale, DatiForfettario, Occupazione, ProfiloFiscale, Regime } from '../../types/tasse'
+import type { AliquoteInps, AnnoFiscale, DatiForfettario, Occupazione, ProfiloFiscale, Regime } from '../../types/tasse'
 import { ModaleTasse } from './ModaleTasse'
 import type { Modifica } from './ModaleTasse'
-import { MESI, Nota } from './parti'
+import { importo, MESI, NON_VALIDO, Nota, percento, Riga, Righe } from './parti'
 
 type SiNo = 'si' | 'no'
 
@@ -31,12 +32,16 @@ interface Modulo {
   accontiImposta: DatiForfettario['accontiImposta'] | ''
 }
 type Errori = Partial<Record<keyof Modulo, string>>
+type PerVoce<T> = Partial<Record<VoceF24['id'], T>>
+
+const etichettaVoce = (v: VoceF24) =>
+  `${v.causale === 'saldo' ? 'Saldo' : 'Acconti'} ${v.ente === 'inps' ? 'INPS' : 'imposta'} ${v.annoRiferimento}`
 
 const siNo = (v: boolean | undefined): SiNo | '' => (v === undefined ? '' : v ? 'si' : 'no')
 
-/** Un anno nuovo riprende i dati stabili; quelli annuali restano da verificare. */
+/** Un anno nuovo riprende quello prima; uno precedente a tutti, solo i dati stabili. */
 function moduloIniziale(anno: number, profilo: ProfiloFiscale | null, anni: AnnoFiscale[]): Modulo {
-  const proprio = anni.find((a) => a.id === String(anno))
+  const proprio = datiAnno(anno, anni)
   const vicino = proprio ?? [...anni].sort((a, b) => Number(b.id) - Number(a.id))[0]
   const f = proprio?.forfettario
   // Con il solo ordinario queste domande non sono mai state poste
@@ -64,11 +69,18 @@ export function ProfiloFiscaleModal({ anno, onClose }: { anno: number; onClose: 
   const { dati } = useTasseStore()
   const [m, setM] = useState<Modulo>(() => moduloIniziale(anno, dati.profilo, dati.anni))
   const [errori, setErrori] = useState<Errori>({})
-  const [passo, setPasso] = useState<1 | 2>(1)
+  const [passo, setPasso] = useState<1 | 2 | 3>(1)
+  const [pagati, setPagati] = useState<PerVoce<string>>({})
+  const [erroriPagati, setErroriPagati] = useState<PerVoce<string>>({})
 
+  const aliquote = aliquoteInps(anno, dati.anni)
   const forfettario = m.regime === 'forfettario'
   const primoAnno = !!m.aperturaPiva && annoDi(m.aperturaPiva) === anno
   const primoMese = primoAnno ? Number(m.aperturaPiva.slice(5, 7)) : 1
+  // Nel primo anno di attività non c'è ancora nulla da pagare
+  const registrati = vociF24(anno).map((voce) => ({ voce, centesimi: giaRegistrato(dati.versamenti, anno, voce) }))
+  const chiediPagati = !primoAnno && registrati.some((r) => r.centesimi === 0)
+  const passi = chiediPagati ? 3 : 2
 
   function imposta<K extends keyof Modulo>(campo: K, valore: Modulo[K]) {
     setM((prec) => ({ ...prec, [campo]: valore }))
@@ -94,12 +106,28 @@ export function ProfiloFiscaleModal({ anno, onClose }: { anno: number; onClose: 
         setPasso(2)
         return null
       }
-    } else {
+    } else if (passo === 2) {
       const campi: (keyof Modulo)[] = ['redditiPrecedenti', 'prevalenza', 'prosecuzione', 'mesiCoperti', 'accontiInps', 'accontiImposta']
       if (m.redditiPrecedenti === 'oltre') campi.push('cessazione')
       if (!primoAnno) campi.push('compensiPrecedenti')
       if (m.prosecuzione === 'no') campi.push('requisiti')
       if (!completo(campi)) return null
+      if (chiediPagati) {
+        setPasso(3)
+        return null
+      }
+    }
+
+    const importi: PerVoce<number> = {}
+    if (passo === 3) {
+      const nonValidi: PerVoce<string> = {}
+      for (const { voce } of registrati) {
+        const centesimi = leggiImporto(pagati[voce.id] ?? '')
+        if (centesimi === null) nonValidi[voce.id] = NON_VALIDO
+        else importi[voce.id] = centesimi
+      }
+      setErroriPagati(nonValidi)
+      if (Object.keys(nonValidi).length > 0) return null
     }
 
     return (d) => {
@@ -134,6 +162,7 @@ export function ProfiloFiscaleModal({ anno, onClose }: { anno: number; onClose: 
           requisitiAgevolata: m.prosecuzione === 'no' && m.requisiti === 'si',
         },
         anni: [...d.anni.filter((a) => a.id !== nuovo.id), nuovo].sort((a, b) => Number(a.id) - Number(b.id)),
+        versamenti: aggiungiF24(d.versamenti, anno, importi, oggiIso(), () => crypto.randomUUID()),
       }
     }
   }
@@ -142,15 +171,21 @@ export function ProfiloFiscaleModal({ anno, onClose }: { anno: number; onClose: 
 
   return (
     <ModaleTasse
-      titolo={passo === 1 ? 'Configura il profilo fiscale' : `Verifica i dati del ${anno}`}
+      titolo={
+        passo === 1
+          ? 'Configura il profilo fiscale'
+          : passo === 2
+            ? `Verifica i dati del ${anno}`
+            : `Pagamenti già fatti nel ${anno}`
+      }
       descrizione={
         passo === 1
-          ? `Anno ${anno}${forfettario ? ' · Passaggio 1 di 2' : ''}. Si imposta una volta e si modifica anche dalle Impostazioni.`
-          : `Passaggio 2 di 2${ordinale > 0 ? ` · ${ordinale}° anno di attività` : ''}.`
+          ? `Anno ${anno}${forfettario ? ` · Passaggio 1 di ${passi}` : ''}. Si imposta una volta e si modifica anche dalle Impostazioni.`
+          : `Passaggio ${passo} di ${passi}${ordinale > 0 ? ` · ${ordinale}° anno di attività` : ''}.`
       }
-      etichettaSalva={passo === 1 && forfettario ? 'Continua' : 'Salva profilo'}
+      etichettaSalva={(passo === 1 && forfettario) || (passo === 2 && chiediPagati) ? 'Continua' : 'Salva profilo'}
       prepara={prepara}
-      onIndietro={passo === 2 ? () => setPasso(1) : undefined}
+      onIndietro={passo === 1 ? undefined : () => setPasso(passo === 3 ? 2 : 1)}
       onClose={onClose}
     >
       {passo === 1 ? (
@@ -220,6 +255,47 @@ export function ProfiloFiscaleModal({ anno, onClose }: { anno: number; onClose: 
               </Nota>
             </>
           )}
+        </>
+      ) : passo === 3 ? (
+        <>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Scrivi quanto hai già pagato con gli F24 nel {anno}, senza sanzioni e interessi. Lascia vuoto ciò che non hai
+            ancora pagato.
+          </p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {registrati
+              .filter((r) => r.centesimi === 0)
+              .map(({ voce }) => (
+                <Input
+                  key={voce.id}
+                  label={`${etichettaVoce(voce)} (€)`}
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  value={pagati[voce.id] ?? ''}
+                  onChange={(e) => {
+                    setPagati((p) => ({ ...p, [voce.id]: e.target.value }))
+                    setErroriPagati((p) => ({ ...p, [voce.id]: undefined }))
+                  }}
+                  error={erroriPagati[voce.id]}
+                />
+              ))}
+          </div>
+          {registrati.some((r) => r.centesimi > 0) && (
+            <Righe>
+              {registrati
+                .filter((r) => r.centesimi > 0)
+                .map(({ voce, centesimi }) => (
+                  <Riga key={voce.id} voce={`${etichettaVoce(voce)}, già registrato`}>
+                    {importo(centesimi)}
+                  </Riga>
+                ))}
+            </Righe>
+          )}
+          <Nota>
+            I contributi INPS pagati nell'anno riducono l'imposta e gli acconti riducono i saldi: se mancano, la stima è più
+            alta del dovuto. Per gli acconti somma le due rate. Li ritrovi in Versamenti, dove puoi correggere importi e
+            date.
+          </Nota>
         </>
       ) : (
         <>
@@ -298,6 +374,7 @@ export function ProfiloFiscaleModal({ anno, onClose }: { anno: number; onClose: 
           <MesiCoperti
             anno={anno}
             primoMese={primoMese}
+            aliquote={aliquote}
             valore={m.mesiCoperti}
             onCambia={(v) => imposta('mesiCoperti', v)}
             errore={errori.mesiCoperti}
@@ -310,8 +387,8 @@ export function ProfiloFiscaleModal({ anno, onClose }: { anno: number; onClose: 
               error={errori.accontiInps}
               options={[
                 { value: 'uguale', label: `Come nel ${anno}` },
-                { value: 'ridotta', label: 'Tutto al 24%' },
-                { value: 'piena', label: 'Tutto al 26,07%' },
+                { value: 'ridotta', label: aliquote ? `Tutto al ${percento(aliquote.ridotta)}` : 'Tutto ad aliquota ridotta' },
+                { value: 'piena', label: aliquote ? `Tutto al ${percento(aliquote.piena)}` : 'Tutto ad aliquota piena' },
               ]}
             />
             <Select
@@ -335,12 +412,14 @@ export function ProfiloFiscaleModal({ anno, onClose }: { anno: number; onClose: 
 function MesiCoperti({
   anno,
   primoMese,
+  aliquote,
   valore,
   onCambia,
   errore,
 }: {
   anno: number
   primoMese: number
+  aliquote: AliquoteInps | undefined
   valore: number[] | null
   onCambia: (mesi: number[]) => void
   errore?: string
@@ -353,7 +432,7 @@ function MesiCoperti({
       aria-pressed={attiva}
       onClick={() => onCambia(mesi)}
       className={clsx(
-        'rounded-lg px-2 py-1 text-xs font-medium transition-colors',
+        'rounded-lg px-2 py-1 text-xs font-medium transition-colors max-sm:py-2.5',
         attiva ? 'bg-teal-600 text-white' : 'text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20',
       )}
     >
@@ -375,7 +454,7 @@ function MesiCoperti({
               aria-pressed={scelto}
               onClick={() => onCambia(scelto ? scelti.filter((x) => x !== mese) : [...scelti, mese])}
               className={clsx(
-                'rounded-lg border py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40',
+                'rounded-lg border py-1.5 text-sm transition-colors max-sm:py-2.5 disabled:cursor-not-allowed disabled:opacity-40',
                 scelto
                   ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/30 font-medium text-teal-700 dark:text-teal-300'
                   : 'border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800',
@@ -390,7 +469,9 @@ function MesiCoperti({
         {scorciatoia('Tutti', attivi, valore !== null && scelti.length === attivi.length)}
         {scorciatoia('Nessuno', [], valore !== null && scelti.length === 0)}
         <span className={clsx('text-xs', errore ? 'text-red-500' : 'text-gray-500 dark:text-gray-400')}>
-          {errore ? 'Scegli i mesi, oppure «Nessuno».' : 'Contributi al 24% nei mesi coperti, al 26,07% negli altri.'}
+          {errore
+            ? 'Scegli i mesi, oppure «Nessuno».'
+            : aliquote && `Contributi al ${percento(aliquote.ridotta)} nei mesi coperti, al ${percento(aliquote.piena)} negli altri.`}
         </span>
       </div>
     </fieldset>

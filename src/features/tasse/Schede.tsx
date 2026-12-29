@@ -5,7 +5,7 @@ import { dataItaliana } from '../../lib/esportaFatture'
 import { VOCI_SPESA } from '../../types/tasse'
 import type { AnnoFiscale, ProfiloFiscale, Versamento, VoceSpesa } from '../../types/tasse'
 import { descriviMesi, RigheProfilo } from './ProfiloFiscaleCard'
-import { Avviso, Azione, importo, Nota, Riga, Righe, Sezione } from './parti'
+import { Avviso, Azione, importo, Nota, percento, Riga, Righe, Sezione } from './parti'
 
 // ─── Calcolo e spese ──────────────────────────────────────────────────────────
 
@@ -13,10 +13,12 @@ export function Calcolo({
   situazione,
   anno,
   onSpese,
+  onAliquote,
 }: {
   situazione: Situazione
   anno: AnnoFiscale
   onSpese: () => void
+  onAliquote: () => void
 }) {
   const { stima, bolli } = situazione
   return (
@@ -26,7 +28,7 @@ export function Calcolo({
           <Righe>
             <Riga voce="Incassato">{importo(situazione.incassato)}</Riga>
             <Riga voce="Reddito lordo (78%)">{importo(stima.redditoLordo)}</Riga>
-            <Riga voce={`Contributi INPS versati nel ${situazione.anno}`}>{importo(-stima.inpsVersata)}</Riga>
+            <Riga voce={`Contributi INPS versati nel ${situazione.anno}`}>{importo(0 - stima.inpsVersata)}</Riga>
             <Riga voce="Reddito imponibile">{importo(stima.imponibile)}</Riga>
             <Riga voce={`Imposta sostitutiva (${stima.aliquota}%)`}>{importo(stima.imposta)}</Riga>
           </Righe>
@@ -55,12 +57,12 @@ export function Calcolo({
 
       {stima && (
         <>
-          <Sezione titolo="Contributi INPS maturati">
+          <Sezione titolo="Contributi INPS maturati" azione={<Azione onClick={onAliquote}>Aliquote</Azione>}>
             <Righe>
-              <Riga voce={`Mesi con altra copertura (${stima.mesiCoperti} su ${stima.mesiAttivi}), 24%`}>
+              <Riga voce={`Mesi con altra copertura (${stima.mesiCoperti} su ${stima.mesiAttivi}), ${percento(stima.aliquoteInps.ridotta)}`}>
                 {importo(stima.baseRidotta)}
               </Riga>
-              <Riga voce="Reddito degli altri mesi, 26,07%">{importo(stima.basePiena)}</Riga>
+              <Riga voce={`Reddito degli altri mesi, ${percento(stima.aliquoteInps.piena)}`}>{importo(stima.basePiena)}</Riga>
               <Riga voce="Contributi maturati">{importo(stima.inpsMaturata)}</Riga>
             </Righe>
           </Sezione>

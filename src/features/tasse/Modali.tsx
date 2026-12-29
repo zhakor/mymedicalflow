@@ -1,21 +1,22 @@
 import { useState } from 'react'
 import { Input } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
-import { annoDi, leggiImporto } from '../../lib/calcoloTasse'
+import { aliquoteInps, annoDi, datiAnno, leggiImporto } from '../../lib/calcoloTasse'
 import { oggiIso } from '../../lib/esportaFatture'
+import { useTasseStore } from '../../stores/tasseStore'
 import { VOCI_SPESA } from '../../types/tasse'
-import type { AnnoFiscale, Versamento, VoceSpesa } from '../../types/tasse'
+import type { AliquoteInps, AnnoFiscale, Versamento, VoceSpesa } from '../../types/tasse'
 import { ModaleTasse } from './ModaleTasse'
 import type { Modifica } from './ModaleTasse'
-import { Nota, perCampo } from './parti'
+import { NON_VALIDO, Nota, percento, perCampo } from './parti'
 
-const NON_VALIDO = 'Scrivi un importo, per esempio 1.234,56.'
-
-/** Modifica un anno già configurato, lasciando intatti gli altri. */
-const aggiornaAnno = (anno: number, cambia: (a: AnnoFiscale) => AnnoFiscale): Modifica => (d) => ({
-  ...d,
-  anni: d.anni.map((a) => (a.id === String(anno) ? cambia(a) : a)),
-})
+/** Modifica un anno, anche se finora seguiva quello prima, lasciando intatti gli altri. */
+const aggiornaAnno = (anno: number, cambia: (a: AnnoFiscale) => AnnoFiscale): Modifica => (d) => {
+  const attuale = datiAnno(anno, d.anni)
+  if (!attuale) return d
+  const altri = d.anni.filter((a) => a.id !== attuale.id)
+  return { ...d, anni: [...altri, cambia(attuale)].sort((a, b) => Number(a.id) - Number(b.id)) }
+}
 
 export function SpeseModal({ anno, onClose }: { anno: AnnoFiscale; onClose: () => void }) {
   const voci = Object.keys(VOCI_SPESA) as VoceSpesa[]
@@ -93,6 +94,65 @@ export function IncassiEsterniModal({ anno, onClose }: { anno: AnnoFiscale; onCl
       />
       <Nota>
         Non inserire stipendi, giroconti o fatture che sono già nell'app: verrebbero contati due volte.
+      </Nota>
+    </ModaleTasse>
+  )
+}
+
+const ALIQUOTE: Record<keyof AliquoteInps, string> = { ridotta: 'Mesi con altra previdenza (%)', piena: 'Altri mesi (%)' }
+
+export function AliquoteModal({ anno, onClose }: { anno: AnnoFiscale; onClose: () => void }) {
+  const { anni } = useTasseStore((s) => s.dati)
+  const annoSolare = Number(anno.id)
+  // Quelle che varrebbero senza una scelta dell'utente per quest'anno
+  const [proposte] = useState(() => aliquoteInps(annoSolare, anni.filter((a) => a.id !== anno.id)))
+  const [testi, setTesti] = useState(() => {
+    const attuali = aliquoteInps(annoSolare, anni)
+    return { ridotta: perCampo(attuali?.ridotta ?? 0), piena: perCampo(attuali?.piena ?? 0) }
+  })
+  const [errori, setErrori] = useState<Partial<Record<keyof AliquoteInps, string>>>({})
+  const voci = Object.keys(ALIQUOTE) as (keyof AliquoteInps)[]
+
+  function prepara(): Modifica | null {
+    const nuovi: typeof errori = {}
+    const scelte = { ridotta: 0, piena: 0 }
+    for (const v of voci) {
+      // «26,07» letto come importo dà 2607, cioè i decimillesimi
+      const valore = testi[v].trim() === '' ? (proposte?.[v] ?? null) : leggiImporto(testi[v])
+      if (!valore || valore > 100_00) nuovi[v] = 'Scrivi una percentuale, per esempio 26,07.'
+      else scelte[v] = valore
+    }
+    setErrori(nuovi)
+    if (Object.keys(nuovi).length > 0) return null
+    const uguali = voci.every((v) => scelte[v] === proposte?.[v])
+    return aggiornaAnno(annoSolare, (a) => ({ ...a, aliquoteInps: uguali ? undefined : scelte }))
+  }
+
+  return (
+    <ModaleTasse
+      titolo={`Aliquote INPS ${anno.id}`}
+      descrizione="Gestione Separata. Cambiale solo se quelle dell'anno sono diverse."
+      prepara={prepara}
+      onClose={onClose}
+    >
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {voci.map((v) => (
+          <Input
+            key={v}
+            label={ALIQUOTE[v]}
+            inputMode="decimal"
+            value={testi[v]}
+            onChange={(e) => {
+              setTesti((t) => ({ ...t, [v]: e.target.value }))
+              setErrori((x) => ({ ...x, [v]: undefined }))
+            }}
+            error={errori[v]}
+          />
+        ))}
+      </div>
+      <Nota>
+        Se non le tocchi restano {proposte && `${percento(proposte.ridotta)} e ${percento(proposte.piena)}`}. Quelle che scrivi
+        valgono anche per gli anni dopo, finché non le cambi o l'app non riceve quelle ufficiali.
       </Nota>
     </ModaleTasse>
   )

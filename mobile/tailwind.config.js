@@ -6,7 +6,8 @@ const qui = path.dirname(fileURLToPath(import.meta.url))
 
 /**
  * Stesso tema del desktop (colori, font, modalità scura). Le classi dei colori
- * dei servizi stanno nei tipi condivisi: vanno incluse nella scansione.
+ * dei servizi stanno nei tipi condivisi e la sezione Tasse è quella del PC:
+ * vanno incluse nella scansione.
  */
 /** @type {import('tailwindcss').Config} */
 export default {
@@ -16,5 +17,6 @@ export default {
     path.join(qui, 'src/**/*.{ts,tsx}'),
     path.join(qui, '../src/types/**/*.ts'),
     path.join(qui, '../src/components/ui/**/*.tsx'),
+    path.join(qui, '../src/features/tasse/**/*.tsx'),
   ],
 }

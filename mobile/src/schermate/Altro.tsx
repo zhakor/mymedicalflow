@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Moon, Sun, MonitorSmartphone, Cloud, ScanFace } from 'lucide-react'
+import { Moon, Sun, MonitorSmartphone, Cloud, ScanFace, Calculator, ChevronRight } from 'lucide-react'
 import { Button } from '@desktop/components/ui/Button'
 import { profiloService } from '@desktop/lib/profiloService'
 import { useDati } from '../dati/hooks'
 import { impostaBlocco, statoBlocco, useSincronizzazione } from '../dati/sincronizzazione'
+import { apri } from '../navigazione'
 import { cambiaTema, temaScuro } from '../tema'
 
 export function Altro() {
@@ -60,6 +61,14 @@ export function Altro() {
           </span>
         </button>
         <BloccoFaceId />
+      </section>
+
+      <section className="card p-0">
+        <button onClick={() => apri({ tipo: 'tasse' })} className="w-full tocco flex items-center gap-3 px-4 py-3 text-left">
+          <Calculator size={20} className="text-teal-600" />
+          <span className="flex-1 text-gray-900 dark:text-white">Tasse e profilo fiscale</span>
+          <ChevronRight size={18} className="text-gray-300 shrink-0" />
+        </button>
       </section>
 
       <section className="card p-4 space-y-1">

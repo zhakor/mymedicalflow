@@ -9,13 +9,14 @@ Stima di pianificazione per il professionista sanitario **forfettario, in Gestio
 | `src/lib/calcoloTasse.ts` | Regole e calcoli: funzioni pure, centesimi interi |
 | `src/lib/tasseService.ts`, `src/stores/tasseStore.ts` | Lettura e scrittura nell'archivio cifrato |
 | `src/features/tasse/` | Pagina, configurazione, finestre, scheda delle Impostazioni |
+| `mobile/src/schermate/Tasse.tsx` | La stessa pagina nell'app per il telefono |
 | `src/types/tasse.ts` | Tipi dei dati salvati |
 
 Chiavi dell'archivio: `profiloFiscale`, `anniFiscali`, `versamentiFiscali`. Viaggiano con le copie di sicurezza e con la sincronizzazione. Un archivio appartiene a un solo professionista, quindi l'isolamento fra professionisti è quello dell'archivio.
 
 ## Da aggiornare ogni anno
 
-`REGOLE` in `calcoloTasse.ts` contiene solo il **2025** e il **2026**. Dal 1° gennaio 2027 l'app mostra gli incassi ma **sospende la stima** finché non si aggiungono le regole 2027. Prima di farlo verificare: aliquote della Gestione Separata, soglia dei redditi da lavoro (35.000 € nel 2025 e nel 2026), limiti di 85.000 e 100.000 €, date e proroghe. Se la soglia dei redditi cambia vanno aggiornati anche i testi «35.000 €».
+`REGOLE` in `calcoloTasse.ts` contiene le aliquote INPS verificate, **2025** e **2026**. Un anno assente usa quelle dell'anno prima: la stima continua, ma è giusta solo se le aliquote non sono cambiate. L'utente le corregge in Calcolo e spese → Aliquote e valgono anche per gli anni dopo; quelle aggiunte in `REGOLE` per un anno prevalgono su quelle riprese dall'anno prima, non su quelle scritte per quell'anno. Da verificare: aliquote della Gestione Separata, soglia dei redditi da lavoro (35.000 € nel 2025 e nel 2026), limiti di 85.000 e 100.000 €, date e proroghe. Se la soglia dei redditi cambia vanno aggiornati anche i testi «35.000 €».
 
 ## Informazioni che mancano nei dati attuali
 
@@ -34,11 +35,13 @@ Il prototipo interattivo citato nella richiesta non era allegato: la sezione è 
 - Nessun dato dimostrativo e nessuna simulazione degli incassi. «Altri incassi» serve solo per compensi reali non presenti nell'app.
 - La configurazione chiede anche previdenza e coefficiente: con un'altra cassa la stima si sospende.
 - I mesi coperti si scelgono uno a uno e la risposta è obbligatoria, anche se è «Nessuno».
-- Un anno nuovo riprende i dati stabili e lascia vuote le risposte annuali.
+- Un anno nuovo vale subito con i dati dell'anno prima (`datiAnno`), senza configurarlo: un avviso lo dice finché non lo si salva. Se l'altra previdenza era attiva a dicembre copre tutti i mesi, altrimenti nessuno. Spese, altri incassi e fondo ripartono da zero. Superare i limiti l'anno prima non cambia da solo le risposte: l'avviso compare nell'anno in cui si superano.
+- `regimeAllaData`, usato per la natura IVA del Sistema TS, non segue questa regola: vuole un anno salvato.
+- Dopo il primo anno di attività la configurazione chiede gli F24 già pagati nell'anno: saldo dell'anno prima e acconti di quello in corso, INPS e imposta. Senza, chi inizia a usare l'app ad attività avviata vede imposta e saldi troppo alti. Diventano normali versamenti, datati alla scadenza ordinaria (30 giugno e 30 novembre) o a oggi se non è ancora passata; una voce già presente in Versamenti non si chiede di nuovo.
 - Correggere profilo, spese, altri incassi o versamenti che cambiano un anno chiuso mostra prima e dopo, e chiede conferma. Per le date di pagamento mancanti si vede quanto si aggiunge a ogni anno. Modificare una singola fattura dalla pagina Fatture **non** passa dall'anteprima.
 - Le scadenze tolgono i versamenti già registrati. La maggiorazione si calcola su ciò che resta, separatamente per imposta e INPS.
 - Il fondo suggerito usa l'estremo prudente: 28% con imposta al 5%, 36% negli altri casi.
-- La sezione è solo sul PC. Il telefono ha il nuovo campo «Data di pagamento» nelle fatture.
+- Il telefono mostra la stessa pagina del PC, con le stesse funzioni: si apre dalla Home e dalle Impostazioni. Le classi `max-sm:` in `src/features/tasse/` servono solo lì, perché la finestra del PC non scende sotto i 900 px. Le finestre passano dalla cronologia, così «indietro» chiude quella aperta.
 
 ## Prove eseguite (22 dicembre 2026)
 
@@ -51,7 +54,7 @@ Automatiche, in `calcoloTasse.test.ts`, `tasseService.test.ts` e `fusione.test.t
 - importi a zero, contributi oltre il reddito, acconti in eccesso, soglie degli acconti, differimento allo 0,40% e proroga;
 - storico degli anni, archivio di un altro professionista, fusione fra dispositivi.
 
-Nel browser, con dati inventati: configurazione, annullamento, errori, riavvio senza seconda configurazione, modifica dalle Impostazioni, cambio anno, sospensione, anteprima su anno chiuso, passaggio a ordinario e ritorno, versamenti, date mancanti, tema chiaro e scuro, finestra stretta, campo della data su PC e telefono.
+Nel browser, con dati inventati: configurazione, annullamento, errori, riavvio senza seconda configurazione, modifica dalle Impostazioni, cambio anno, sospensione, anteprima su anno chiuso, passaggio a ordinario e ritorno, versamenti, date mancanti, tema chiaro e scuro, finestra stretta, campo della data su PC e telefono. Il 29 dicembre 2026, con dati inventati: F24 già pagati dalla configurazione e sezione sul telefono (configurazione, versamenti, altri incassi, date mancanti, «indietro», sincronizzazione nei due versi con il PC simulato; anno nuovo, con la data portata a gennaio 2027: dati ripresi dal 2026, aliquote cambiate e ripristinate).
 
 **Non provato:** l'app installata con l'archivio cifrato reale e la sincronizzazione vera con Drive.
 

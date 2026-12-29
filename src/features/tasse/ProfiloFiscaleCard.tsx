@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
-import { annoDi } from '../../lib/calcoloTasse'
+import { annoDi, datiAnno } from '../../lib/calcoloTasse'
 import { dataItaliana, oggiIso } from '../../lib/esportaFatture'
 import { useTasseStore } from '../../stores/tasseStore'
 import type { AnnoFiscale, ProfiloFiscale } from '../../types/tasse'
@@ -47,7 +47,7 @@ export function ProfiloFiscaleCard() {
   const { profilo, anni } = useTasseStore((s) => s.dati)
   const [aperto, setAperto] = useState(false)
   const anno = annoDi(oggiIso())
-  const corrente = anni.find((a) => a.id === String(anno))
+  const corrente = datiAnno(anno, anni)
 
   return (
     <Sezione

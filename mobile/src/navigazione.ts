@@ -11,6 +11,7 @@
  */
 
 import { create } from 'zustand'
+import type { Finestra } from '@desktop/features/tasse/TassePage'
 import type { InvoiceFilters } from '@desktop/types/fattura'
 import type { Scheda } from './componenti/Layout'
 
@@ -21,6 +22,9 @@ export type Vista =
   | { tipo: 'fattura'; id?: string; pazienteId?: string }
   | { tipo: 'esporta-fatture'; filtri: InvoiceFilters }
   | { tipo: 'esporta-paziente'; id: string }
+  | { tipo: 'tasse' }
+  /** Finestra aperta sopra la pagina Tasse, che la disegna da sé. */
+  | { tipo: 'finestra-tasse'; finestra: Finestra }
 
 // ─── Stato ────────────────────────────────────────────────────────────────────
 

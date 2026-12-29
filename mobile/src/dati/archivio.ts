@@ -63,6 +63,9 @@ export const storageService = {
   },
 }
 
+/** Sul PC attende il disco. Qui i dati sono in memoria e li pubblica la sincronizzazione. */
+export async function flushStorage(): Promise<void> {}
+
 export function leggiArchivio(): Archivio {
   return Object.fromEntries(cache)
 }

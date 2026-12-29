@@ -89,14 +89,14 @@ export function ModaleTasse({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] bg-black/40 backdrop-blur-sm">
       <form
         role="dialog"
         aria-modal="true"
         aria-labelledby="modale-tasse-titolo"
         noValidate
         onSubmit={onSubmit}
-        className="flex max-h-[90vh] w-full max-w-xl flex-col rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-2xl"
+        className="flex max-h-[min(90vh,100%)] w-full max-w-xl flex-col rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-2xl"
       >
         <div className="flex items-start justify-between gap-4 px-6 pt-6">
           <div>

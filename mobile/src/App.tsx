@@ -17,6 +17,7 @@ import { ModuloAppuntamento } from './schermate/ModuloAppuntamento'
 import { EsportaFatture } from './schermate/EsportaFatture'
 import { EsportaPaziente } from './schermate/EsportaPaziente'
 import { ModuloFattura } from './schermate/ModuloFattura'
+import { Tasse } from './schermate/Tasse'
 import { Avvio, Errore, Offline } from './schermate/Avvisi'
 import { Accesso, AppBloccata, CodiceRecupero, LicenzaNonAttiva, ProponiBlocco, SenzaArchivio } from './schermate/Accesso'
 import { Sfondo, UI, USCITA } from './componenti/Movimento'
@@ -82,6 +83,10 @@ function SchermataSovrapposta({ vista }: { vista: Vista }) {
       return <EsportaFatture filtri={vista.filtri} />
     case 'esporta-paziente':
       return <EsportaPaziente id={vista.id} />
+    case 'tasse':
+      return <Tasse />
+    case 'finestra-tasse':
+      return null
   }
 }
 

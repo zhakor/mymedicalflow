@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   accontiImposta,
+  aggiungiF24,
   aggregaIncassi,
+  aliquoteInps,
   calcolaAnno,
   calcolaScadenze,
+  datiAnno,
   incassiDaFatture,
   leggiImporto,
   rettificheAnniChiusi,
@@ -192,7 +195,7 @@ describe('aliquote e requisiti', () => {
     ['altra cassa', {}, { inquadramento: 'altro' }, 2026, 10_000_00],
     ['partita IVA non ancora aperta', {}, { aperturaPiva: '2027-01-01' }, 2026, 10_000_00],
     ['oltre 100.000 €', {}, {}, 2026, 100_000_01],
-    ['anno senza regole', {}, {}, 2027, 10_000_00],
+    ['anno prima del 2025', {}, { aperturaPiva: '2023-01-01' }, 2024, 10_000_00],
   ])('sospende la stima: %s', (_nome, f, p, a, incassato) => {
     const s = calcolaAnno(a, solo(anno(a, f), p), incassi(incassato))
     expect(s.stato).toBe('sospesa')
@@ -315,6 +318,93 @@ it('le rettifiche segnalano gli anni chiusi che cambiano, non quello in corso', 
   expect(r.map((x) => x.anno)).not.toContain(2026)
   expect(r.find((x) => x.voce === 'Imposta sostitutiva')).toMatchObject({ anno: 2025, prima: 390_00, dopo: 1_170_00 })
   expect(rettificheAnniChiusi(dati, dati, 2026, () => incassi(10_000_00))).toEqual([])
+})
+
+describe("anno nuovo, dall'anno prima", () => {
+  const con = (f: Partial<DatiForfettario>, a: Partial<AnnoFiscale> = {}) => solo(anno(2026, f, a))
+  const copertura = (mesiCoperti: number[]) => datiAnno(2027, con({ mesiCoperti }).anni)?.forfettario?.mesiCoperti
+
+  it('stessa stima, senza configurare nulla', () => {
+    const dati = con({})
+    expect(calcolaAnno(2027, dati, incassi(30_000_00))).toMatchObject({ stato: 'stima', motivi: [] })
+    expect(stima(dati, 2027, incassi(30_000_00))).toEqual(stima(dati, 2026, incassi(30_000_00)))
+  })
+
+  it("l'altra previdenza attiva a dicembre copre tutto l'anno nuovo; finita prima, nessun mese", () => {
+    expect(copertura([9, 10, 11, 12])).toEqual(TUTTI)
+    expect(copertura([12])).toEqual(TUTTI)
+    expect(copertura([1, 2, 3, 11])).toEqual([])
+    expect(copertura([])).toEqual([])
+  })
+
+  it('riprende le risposte, non gli importi', () => {
+    const nuovo = datiAnno(
+      2027,
+      con(
+        { compensiPrecedenti: 'non_applicabile', prevalenza: 'anno_corrente', accontiInps: 'piena', accontiImposta: '40_60' },
+        { spese: { albo: 100_00 }, incassiEsterni: 500_00, accantonato: 50_00, quotaFondo: 30 },
+      ).anni,
+    )
+    expect(nuovo).toEqual({
+      ...anno(2027, { prevalenza: 'anno_precedente', accontiImposta: '40_60' }),
+      ral: 'entro',
+    })
+  })
+
+  it('i dati salvati per l’anno valgono più di quelli ripresi; prima del primo anno non si inventa nulla', () => {
+    const anni = [anno(2026), anno(2027, { mesiCoperti: [1, 2] })]
+    expect(datiAnno(2027, anni)).toBe(anni[1])
+    expect(datiAnno(2028, anni)?.forfettario?.mesiCoperti).toEqual([])
+    expect(datiAnno(2025, anni)).toBeUndefined()
+  })
+
+  it("aliquote: quelle dell'anno prima, finché l'utente non le cambia", () => {
+    const nuove = { ridotta: 2500, piena: 2700 }
+    const anni = [anno(2026), anno(2027, { mesiCoperti: [] }, { aliquoteInps: nuove })]
+    expect(aliquoteInps(2027, [anno(2026)])).toEqual({ ridotta: 2400, piena: 2607 })
+    expect(aliquoteInps(2026, anni)).toEqual({ ridotta: 2400, piena: 2607 })
+    expect(aliquoteInps(2029, anni)).toEqual(nuove)
+    expect(stima({ ...solo(anno(2026)), anni }, 2027, incassi(10_000_00)).inpsMaturata).toBe(2_106_00)
+  })
+
+  it('correggere un anno chiuso segnala anche quello dopo, mai salvato', () => {
+    const dopo = con({ mesiCoperti: [] })
+    const r = rettificheAnniChiusi(con({}), dopo, 2028, () => incassi(10_000_00))
+    expect(r.filter((x) => x.voce === 'Contributi INPS').map((x) => x.anno)).toEqual([2026, 2027])
+    expect(rettificheAnniChiusi({ profilo: null, anni: [], versamenti: [] }, dopo, 2028, () => incassi(0))).toEqual([])
+  })
+})
+
+describe('F24 già pagati, dalla configurazione', () => {
+  let n = 0
+  const id = () => `f24-${++n}`
+  const importi = { saldoInps: 4_880_30, accontiInps: 3_904_24, saldoImposta: 936_00, accontiImposta: 936_00 }
+
+  it('danno la stessa stima dei versamenti registrati uno a uno', () => {
+    const versamenti = aggiungiF24([], 2026, importi, '2026-12-29', id)
+    expect(stima({ ...ESEMPIO, versamenti }, 2026, incassi(36_000_00))).toEqual(stima(ESEMPIO, 2026, incassi(36_000_00)))
+    expect(versamenti.map((v) => [v.ente, v.causale, v.annoRiferimento, v.data])).toEqual([
+      ['inps', 'saldo', 2025, '2026-06-30'],
+      ['inps', 'acconto', 2026, '2026-11-30'],
+      ['imposta', 'saldo', 2025, '2026-06-30'],
+      ['imposta', 'acconto', 2026, '2026-11-30'],
+    ])
+  })
+
+  it('non contano due volte una voce già registrata, né salvano voci vuote', () => {
+    const esistenti = [versamento('inps', 'saldo', 2025, 4_880_30)]
+    const dopo = aggiungiF24(esistenti, 2026, { ...importi, saldoImposta: 0, accontiImposta: undefined }, '2026-12-29', id)
+    expect(dopo.map((v) => [v.ente, v.causale, v.centesimi])).toEqual([
+      ['inps', 'saldo', 4_880_30],
+      ['inps', 'acconto', 3_904_24],
+    ])
+  })
+
+  it('un saldo pagato l\'anno prima non occupa la voce, e la data non è mai futura', () => {
+    const esistenti = [versamento('inps', 'saldo', 2024, 1_000_00, '2025-06-30')]
+    const dopo = aggiungiF24(esistenti, 2026, { saldoInps: 500_00, accontiInps: 200_00 }, '2026-07-15', id)
+    expect(dopo.slice(1).map((v) => v.data)).toEqual(['2026-06-30', '2026-07-15'])
+  })
 })
 
 it('legge gli importi scritti a mano', () => {

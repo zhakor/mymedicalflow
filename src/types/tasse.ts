@@ -31,6 +31,13 @@ export interface DatiForfettario {
   accontiImposta: '50_50' | '40_60'
 }
 
+/** In decimillesimi: 2607 = 26,07%. */
+export interface AliquoteInps {
+  /** Mesi con altra previdenza obbligatoria o pensione. */
+  ridotta: number
+  piena: number
+}
+
 export const VOCI_SPESA = {
   albo: 'Albo professionale',
   assicurazione: 'Assicurazione RC',
@@ -48,6 +55,8 @@ export interface AnnoFiscale {
   /** Solo indicativa, mai usata nei calcoli. */
   ral?: 'entro' | 'oltre'
   forfettario?: DatiForfettario
+  /** Solo se scritte dall'utente; altrimenti quelle di `aliquoteInps`. */
+  aliquoteInps?: AliquoteInps
   spese: Partial<Record<VoceSpesa, number>>
   /** Incassi professionali dell'anno che non sono fra le fatture dell'app. */
   incassiEsterni: number

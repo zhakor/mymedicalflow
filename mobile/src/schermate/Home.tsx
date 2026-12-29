@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Users, Calendar, FileText, ChevronRight } from 'lucide-react'
+import { Users, Calendar, FileText, Calculator, ChevronRight } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Comparsa } from '../componenti/Movimento'
 import { Badge } from '@desktop/components/ui/Badge'
@@ -9,13 +9,16 @@ import { appuntamentoService } from '@desktop/lib/appuntamentoService'
 import { profiloService } from '@desktop/lib/profiloService'
 import { servizioService } from '@desktop/lib/servizioService'
 import { appuntamentiDelGiorno, etichettaGiorno, oggi } from '@desktop/lib/agendaService'
+import { annoDi, calcolaAnno, incassiDaFatture } from '@desktop/lib/calcoloTasse'
+import { euro } from '@desktop/lib/esportaFatture'
+import { tasseService } from '@desktop/lib/tasseService'
 import { salutoPerSesso } from '@desktop/types'
 import { iconaBlue, iconaWhite } from '@desktop/assets/logos'
 import { useDati } from '../dati/hooks'
 import { apri } from '../navigazione'
 import type { Scheda } from '../componenti/Layout'
 
-function Contatore({ icona, etichetta, valore, nota, onClick }: { icona: ReactNode; etichetta: string; valore: number; nota: string; onClick: () => void }) {
+function Contatore({ icona, etichetta, valore, nota, onClick }: { icona: ReactNode; etichetta: string; valore: number | string; nota: string; onClick: () => void }) {
   return (
     <button onClick={onClick} className="card p-4 w-full flex items-center gap-4 text-left active:scale-[0.99] transition-transform">
       <span className="h-12 w-12 shrink-0 rounded-xl bg-teal-50 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 flex items-center justify-center">
@@ -39,6 +42,9 @@ export function Home({ onScheda }: { onScheda: (s: Scheda) => void }) {
   const totaleFatture = fatturaService.getCount()
   const inAttesa = fatturaService.getInvoices({ page: 1, pageSize: 1, filters: { status: 'in_attesa' } }).totalItems
   const diOggi = appuntamentiDelGiorno(appuntamentoService.getAllAppointments(), oggi())
+
+  const anno = annoDi(oggi())
+  const { incassato } = calcolaAnno(anno, tasseService.leggi(), incassiDaFatture(anno, fatturaService.getFiltered()))
 
   const nome = profilo ? `${profilo.nome} ${profilo.cognome}` : 'Professionista'
 
@@ -78,6 +84,15 @@ export function Home({ onScheda }: { onScheda: (s: Scheda) => void }) {
           valore={totaleFatture}
           nota={inAttesa > 0 ? `${inAttesa} in attesa di pagamento` : 'Nessuna fattura in attesa'}
           onClick={() => onScheda('fatture')}
+        />
+        </Comparsa>
+        <Comparsa i={3}>
+        <Contatore
+          icona={<Calculator size={22} />}
+          etichetta="Tasse"
+          valore={euro(incassato)}
+          nota={`Incassati nel ${anno}`}
+          onClick={() => apri({ tipo: 'tasse' })}
         />
         </Comparsa>
       </div>

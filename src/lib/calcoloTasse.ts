@@ -5,23 +5,53 @@
  */
 
 import type { Invoice } from '../types/fattura'
-import type { AnnoFiscale, DatiFiscali, ProfiloFiscale, Versamento } from '../types/tasse'
+import type { AliquoteInps, AnnoFiscale, DatiFiscali, ProfiloFiscale, Versamento } from '../types/tasse'
 
 // ─── Regole per anno ──────────────────────────────────────────────────────────
 
-interface RegoleAnno {
-  /** Aliquote INPS in decimillesimi: 2607 = 26,07%. */
-  inpsRidotta: number
-  inpsPiena: number
+const PRIMO_ANNO = 2025
+
+/** Aliquote INPS verificate. Un anno assente usa quelle dell'anno prima. */
+const REGOLE: Record<number, AliquoteInps | undefined> = {
+  2025: { ridotta: 2400, piena: 2607 },
+  2026: { ridotta: 2400, piena: 2607 },
 }
 
+/** Quelle scritte dall'utente, poi quelle verificate, poi quelle dell'anno prima. */
+export function aliquoteInps(anno: number, anni: AnnoFiscale[]): AliquoteInps | undefined {
+  if (anno < PRIMO_ANNO) return undefined
+  return anni.find((a) => a.id === String(anno))?.aliquoteInps ?? REGOLE[anno] ?? aliquoteInps(anno - 1, anni)
+}
+
+const TUTTI_I_MESI = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+
 /**
- * Un anno assente da qui non si stima: le aliquote e la soglia dei redditi da
- * lavoro (35.000 € per il 2025 e il 2026) si decidono di anno in anno.
+ * I dati di un anno. Finché non si salvano i suoi valgono quelli dell'ultimo
+ * anno precedente: l'utente corregge solo ciò che è cambiato. L'altra
+ * previdenza ancora attiva a dicembre continua per tutto l'anno nuovo.
  */
-const REGOLE: Record<number, RegoleAnno | undefined> = {
-  2025: { inpsRidotta: 2400, inpsPiena: 2607 },
-  2026: { inpsRidotta: 2400, inpsPiena: 2607 },
+export function datiAnno(anno: number, anni: AnnoFiscale[]): AnnoFiscale | undefined {
+  const proprio = anni.find((a) => a.id === String(anno))
+  if (proprio) return proprio
+  const [prima] = anni.filter((a) => Number(a.id) < anno).sort((a, b) => Number(b.id) - Number(a.id))
+  if (!prima) return undefined
+  const f = prima.forfettario
+  return {
+    id: String(anno),
+    regime: prima.regime,
+    occupazione: prima.occupazione,
+    ral: prima.ral,
+    forfettario: f && {
+      ...f,
+      compensiPrecedenti: f.compensiPrecedenti === 'non_applicabile' ? 'entro' : f.compensiPrecedenti,
+      prevalenza: f.prevalenza === 'anno_corrente' ? 'anno_precedente' : f.prevalenza,
+      mesiCoperti: f.mesiCoperti.includes(12) ? TUTTI_I_MESI : [],
+      accontiInps: 'uguale',
+    },
+    spese: {},
+    incassiEsterni: 0,
+    accantonato: 0,
+  }
 }
 
 const COEFFICIENTE = 78
@@ -130,6 +160,7 @@ export function incassiDaFatture(anno: number, fatture: Invoice[]): Incassi {
 
 export interface Stima {
   aliquota: 5 | 15
+  aliquoteInps: AliquoteInps
   redditoLordo: number
   mesiAttivi: number
   mesiCoperti: number
@@ -193,7 +224,7 @@ function ragguagliati(incassato: number, anno: number, apertura: string): number
 
 export function calcolaAnno(anno: number, dati: DatiFiscali, incassi: Incassi): Situazione {
   const { profilo, versamenti } = dati
-  const scelte = dati.anni.find((a) => a.id === String(anno))
+  const scelte = datiAnno(anno, dati.anni)
   const incassato = incassi.totale + (scelte?.incassiEsterni ?? 0)
   const totaleSpese = somma(Object.values(scelte?.spese ?? {})) + incassi.bolli * COSTO_BOLLO
   const base = { anno, incassato, bolli: incassi.bolli, totaleSpese, motivi: [], avvisi: [], stima: null }
@@ -203,7 +234,7 @@ export function calcolaAnno(anno: number, dati: DatiFiscali, incassi: Incassi): 
 
   const f = scelte.forfettario
   if (!f) return { ...base, stato: 'da_verificare' }
-  const regole = REGOLE[anno]
+  const regole = aliquoteInps(anno, dati.anni)
   const motivi = motiviSospensione(anno, profilo, f, incassato, !!regole)
   if (!regole || motivi.length > 0) return { ...base, stato: 'sospesa', motivi }
 
@@ -214,7 +245,7 @@ export function calcolaAnno(anno: number, dati: DatiFiscali, incassi: Incassi): 
   const mesiCoperti = f.mesiCoperti.filter((m) => m >= primoMese).length
   const baseRidotta = quota(redditoLordo, mesiCoperti, mesiAttivi)
   const basePiena = redditoLordo - baseRidotta
-  const inpsMaturata = quota(baseRidotta, regole.inpsRidotta, 10_000) + quota(basePiena, regole.inpsPiena, 10_000)
+  const inpsMaturata = quota(baseRidotta, regole.ridotta, 10_000) + quota(basePiena, regole.piena, 10_000)
 
   // Imposta: si deducono i contributi pagati nell'anno, non quelli maturati
   const pagatiNellAnno = versamenti.filter((v) => annoDi(v.data) === anno)
@@ -234,8 +265,8 @@ export function calcolaAnno(anno: number, dati: DatiFiscali, incassi: Incassi): 
   const annualizzato = ragguagliati(incassato, anno, profilo.aperturaPiva)
   const esceDopo = annualizzato > LIMITE_PERMANENZA || f.prevalenza === 'anno_corrente'
   let inpsRiferimento = inpsMaturata
-  if (f.accontiInps === 'ridotta') inpsRiferimento = quota(redditoLordo, regole.inpsRidotta, 10_000)
-  if (f.accontiInps === 'piena') inpsRiferimento = quota(redditoLordo, regole.inpsPiena, 10_000)
+  if (f.accontiInps === 'ridotta') inpsRiferimento = quota(redditoLordo, regole.ridotta, 10_000)
+  if (f.accontiInps === 'piena') inpsRiferimento = quota(redditoLordo, regole.piena, 10_000)
   const accontoInps = quota(inpsRiferimento, 80, 100)
   const primoInps = quota(accontoInps, 1, 2)
 
@@ -259,6 +290,7 @@ export function calcolaAnno(anno: number, dati: DatiFiscali, incassi: Incassi): 
     avvisi,
     stima: {
       aliquota,
+      aliquoteInps: regole,
       redditoLordo,
       mesiAttivi,
       mesiCoperti,
@@ -292,7 +324,7 @@ function motiviSospensione(
   const motivi: string[] = []
   if (annoDi(profilo.aperturaPiva) > anno) motivi.push(`La partita IVA risulta aperta dopo il ${anno}.`)
   if (!regolePresenti) {
-    motivi.push(`Le regole fiscali del ${anno} non sono nell'app: soglie e aliquote cambiano ogni anno e arrivano con un aggiornamento.`)
+    motivi.push(`Le aliquote del ${anno} non sono nell'app: la stima parte dal ${PRIMO_ANNO}.`)
   }
   if (profilo.inquadramento === 'altro') {
     motivi.push("La stima vale solo per la Gestione Separata INPS con coefficiente 78%. Per un'altra cassa o un altro coefficiente chiedi al commercialista.")
@@ -387,6 +419,57 @@ export function calcolaScadenze(
   ]
 }
 
+// ─── F24 già pagati, dalla configurazione ─────────────────────────────────────
+
+export interface VoceF24 {
+  id: 'saldoInps' | 'accontiInps' | 'saldoImposta' | 'accontiImposta'
+  ente: Versamento['ente']
+  causale: Versamento['causale']
+  annoRiferimento: number
+  /** Scadenza ordinaria, usata come data del pagamento. */
+  scadenza: string
+}
+
+/** Cosa si paga con gli F24 in un anno: il saldo dell'anno prima e gli acconti di quello in corso. */
+export const vociF24 = (anno: number): VoceF24[] => [
+  { id: 'saldoInps', ente: 'inps', causale: 'saldo', annoRiferimento: anno - 1, scadenza: `${anno}-06-30` },
+  { id: 'accontiInps', ente: 'inps', causale: 'acconto', annoRiferimento: anno, scadenza: `${anno}-11-30` },
+  { id: 'saldoImposta', ente: 'imposta', causale: 'saldo', annoRiferimento: anno - 1, scadenza: `${anno}-06-30` },
+  { id: 'accontiImposta', ente: 'imposta', causale: 'acconto', annoRiferimento: anno, scadenza: `${anno}-11-30` },
+]
+
+/** Quanto risulta già registrato, fra i pagamenti di quell'anno, per una voce. */
+export const giaRegistrato = (versamenti: Versamento[], anno: number, { ente, causale, annoRiferimento }: VoceF24): number =>
+  versati(
+    versamenti.filter((v) => annoDi(v.data) === anno),
+    { ente, causale, annoRiferimento },
+  )
+
+/**
+ * Registra come versamenti gli importi scritti nella configurazione. Una voce
+ * che ha già dei versamenti si lascia com'è: sommarla la conterebbe due volte.
+ */
+export function aggiungiF24(
+  versamenti: Versamento[],
+  anno: number,
+  importi: Partial<Record<VoceF24['id'], number>>,
+  oggi: string,
+  nuovoId: () => string,
+): Versamento[] {
+  const nuovi = vociF24(anno)
+    .filter((voce) => (importi[voce.id] ?? 0) > 0 && giaRegistrato(versamenti, anno, voce) === 0)
+    .map(({ id, ente, causale, annoRiferimento, scadenza }) => ({
+      id: nuovoId(),
+      // Un pagamento già fatto non può avere una data futura
+      data: scadenza < oggi ? scadenza : oggi,
+      centesimi: importi[id]!,
+      ente,
+      causale,
+      annoRiferimento,
+    }))
+  return [...versamenti, ...nuovi]
+}
+
 // ─── Rettifiche sugli anni chiusi ─────────────────────────────────────────────
 
 export interface Rettifica {
@@ -397,7 +480,10 @@ export interface Rettifica {
   dopo: number | null
 }
 
-/** Cosa cambia negli anni già chiusi e configurati se si salva `dopo`. */
+/**
+ * Cosa cambia negli anni già chiusi se si salva `dopo`: dal primo configurato
+ * in poi, anche quelli mai salvati, che seguono l'anno prima.
+ */
 export function rettificheAnniChiusi(
   prima: DatiFiscali,
   dopo: DatiFiscali,
@@ -411,10 +497,8 @@ export function rettificheAnniChiusi(
     ['Spese', (s) => s.totaleSpese],
     ['Saldo da versare', (s) => (s.stima ? s.stima.saldoImposta + s.stima.saldoInps : null)],
   ]
-  return prima.anni
-    .map((a) => Number(a.id))
-    .filter((anno) => anno < annoCorrente)
-    .sort((a, b) => a - b)
+  const primo = Math.min(...prima.anni.map((a) => Number(a.id)))
+  return Array.from({ length: Math.max(0, annoCorrente - primo) }, (_, i) => primo + i)
     .flatMap((anno) => {
       const incassi = incassiDi(anno)
       const [p, d] = [calcolaAnno(anno, prima, incassi), calcolaAnno(anno, dopo, incassi)]

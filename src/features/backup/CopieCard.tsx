@@ -37,6 +37,7 @@ import {
   Save,
   X,
 } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
 
 interface CopieCardProps {
   onFeedback: (testo: string, tipo?: 'success' | 'error') => void
@@ -396,57 +397,6 @@ export function CopieCard({ onFeedback }: CopieCardProps) {
           </div>
         )}
 
-        {/* Codice di recupero */}
-        <div className="mt-6 pt-5 border-t border-gray-100 dark:border-gray-800">
-          <div className="flex items-center gap-2 mb-1">
-            <KeyRound size={16} className="text-gray-400 flex-shrink-0" />
-            <h4 className="font-semibold text-gray-900 dark:text-white text-sm">
-              Codice di recupero
-            </h4>
-          </div>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
-            Serve per rileggere le copie su un altro computer, ad esempio dopo un
-            guasto o connettere l'app mobile con i dati presenti sul tuo pc. Conservalo con cura e possibilmente fuori da questo PC.
-          </p>
-
-          {codiceVisibile && codice ? (
-            <div className="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-200 dark:border-gray-700">
-              <p className="font-mono text-sm text-gray-900 dark:text-white break-all select-all">
-                {codice}
-              </p>
-              <div className="flex flex-wrap gap-2 mt-3">
-                <Button variant="secondary" size="sm" onClick={copiaCodice}>
-                  <Copy size={14} />
-                  Copia
-                </Button>
-                <Button variant="secondary" size="sm" onClick={salvaCodiceSuFile}>
-                  <Save size={14} />
-                  Salva su file
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => setCodiceVisibile(false)}>
-                  Nascondi
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <form
-              className="flex flex-wrap items-end gap-3"
-              onSubmit={(e) => {
-                e.preventDefault()
-                void mostraCodice()
-              }}
-            >
-              {pinAttivo && (
-                <CampoPin id="pin-codice" label="PIN di blocco" value={pin} onChange={setPin} />
-              )}
-              <Button type="submit" variant="secondary" size="sm" disabled={pinAttivo && !pin}>
-                <KeyRound size={14} />
-                Mostra il codice
-              </Button>
-            </form>
-          )}
-        </div>
-
         {/* Elenco copie */}
         <div className="mt-6 pt-5 border-t border-gray-100 dark:border-gray-800">
           <div className="flex items-center justify-between gap-3 mb-3">
@@ -562,16 +512,64 @@ export function CopieCard({ onFeedback }: CopieCardProps) {
         </div>
       </Card>
 
-      {daRipristinare && (
-        <RipristinoConfirm
-          etichetta={daRipristinare.etichetta}
-          creatoIl={daRipristinare.creatoIl}
-          riepilogo={daRipristinare.riepilogo}
-          loading={ripristinando}
-          onConfirm={handleConfermaRipristino}
-          onCancel={() => setDaRipristinare(null)}
-        />
-      )}
+      <Card>
+        <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Codice di recupero</h3>
+        <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+          Serve per rileggere le copie su un altro computer, ad esempio dopo un
+          guasto o connettere l'app mobile con i dati presenti sul tuo pc. Conservalo con cura e possibilmente fuori da questo PC.
+        </p>
+
+        {codiceVisibile && codice ? (
+          <div className="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-200 dark:border-gray-700">
+            <p className="font-mono text-sm text-gray-900 dark:text-white break-all select-all">
+              {codice}
+            </p>
+            <div className="flex flex-wrap gap-2 mt-3">
+              <Button variant="secondary" size="sm" onClick={copiaCodice}>
+                <Copy size={14} />
+                Copia
+              </Button>
+              <Button variant="secondary" size="sm" onClick={salvaCodiceSuFile}>
+                <Save size={14} />
+                Salva su file
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setCodiceVisibile(false)}>
+                Nascondi
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <form
+            className="flex flex-wrap items-end gap-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void mostraCodice()
+            }}
+          >
+            {pinAttivo && (
+              <CampoPin id="pin-codice" label="PIN di blocco" value={pin} onChange={setPin} />
+            )}
+            <Button type="submit" variant="secondary" size="sm" disabled={pinAttivo && !pin}>
+              <KeyRound size={14} />
+              Mostra il codice
+            </Button>
+          </form>
+        )}
+      </Card>
+
+      <AnimatePresence>
+        {daRipristinare && (
+          <RipristinoConfirm
+            key="ripristino"
+            etichetta={daRipristinare.etichetta}
+            creatoIl={daRipristinare.creatoIl}
+            riepilogo={daRipristinare.riepilogo}
+            loading={ripristinando}
+            onConfirm={handleConfermaRipristino}
+            onCancel={() => setDaRipristinare(null)}
+          />
+        )}
+      </AnimatePresence>
     </>
   )
 }

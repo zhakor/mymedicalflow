@@ -28,6 +28,7 @@ import { servizioService } from '../../lib/servizioService'
 import { meseDi, riepilogoMensile } from '../../lib/presenzaService'
 import { oggi } from '../../lib/agendaService'
 import type { Invoice } from '../../types/fattura'
+import { AnimatePresence } from 'motion/react'
 
 interface CartellaPazienteProps {
   patient: Patient
@@ -127,7 +128,9 @@ export function CartellaPaziente({ patient, onBack }: CartellaPazienteProps) {
         </Button>
       </div>
 
-      {esportando && <EsportaPazienteModal paziente={patient} onClose={() => setEsportando(false)} />}
+      <AnimatePresence>
+        {esportando && <EsportaPazienteModal key="esporta" paziente={patient} onClose={() => setEsportando(false)} />}
+      </AnimatePresence>
 
       {/* Dati anagrafici */}
       <Card>

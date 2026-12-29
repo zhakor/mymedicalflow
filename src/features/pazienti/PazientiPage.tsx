@@ -10,6 +10,8 @@ import { CartellaPaziente } from './CartellaPaziente'
 import type { Patient, PatientFilters } from '../../types/paziente'
 import { EMPTY_FILTERS as _EMPTY } from './pazienteValidation'
 import { UserPlus, Check, AlertTriangle } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
+import { Cambio, Espandibile } from '../../components/ui/Movimento'
 
 function hasActiveFilters(filters: PatientFilters): boolean {
   return !!(
@@ -96,10 +98,12 @@ export function PazientiPage() {
 
   if (cartellaPatient) {
     return (
-      <CartellaPaziente
-        patient={cartellaPatient}
-        onBack={() => setCartellaPatient(null)}
-      />
+      <Cambio key="cartella">
+        <CartellaPaziente
+          patient={cartellaPatient}
+          onBack={() => setCartellaPatient(null)}
+        />
+      </Cambio>
     )
   }
 
@@ -125,18 +129,22 @@ export function PazientiPage() {
       </div>
 
       {/* Feedback */}
-      {feedbackMessage && (
-        <div
-          className={`flex items-center gap-2 px-4 py-3 rounded-xl border text-sm ${
-            feedbackType === 'error'
-              ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400'
-              : 'bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-400'
-          }`}
-        >
-          {feedbackType === 'error' ? <AlertTriangle size={16} /> : <Check size={16} />}
-          {feedbackMessage}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {feedbackMessage && (
+          <Espandibile key="aperto" stacco={20}>
+            <div
+              className={`flex items-center gap-2 px-4 py-3 rounded-xl border text-sm ${
+                feedbackType === 'error'
+                  ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400'
+                  : 'bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-400'
+              }`}
+            >
+              {feedbackType === 'error' ? <AlertTriangle size={16} /> : <Check size={16} />}
+              {feedbackMessage}
+            </div>
+          </Espandibile>
+        )}
+      </AnimatePresence>
 
       {/* Filtri */}
       <PazientiFilters onSearch={handleSearch} onReset={handleReset} />
@@ -162,23 +170,29 @@ export function PazientiPage() {
       />
 
       {/* Modale creazione/modifica */}
-      {modalOpen && (
-        <PazienteModal
-          patient={editingPatient}
-          onClose={() => { setModalOpen(false); setEditingPatient(null) }}
-          onSaved={handleSaved}
-        />
-      )}
+      <AnimatePresence>
+        {modalOpen && (
+          <PazienteModal
+            key={editingPatient?.id ?? 'nuovo'}
+            patient={editingPatient}
+            onClose={() => { setModalOpen(false); setEditingPatient(null) }}
+            onSaved={handleSaved}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Dialog conferma cancellazione */}
-      {deletingPatient && (
-        <DeleteConfirm
-          nome={`${deletingPatient.firstName} ${deletingPatient.lastName}`}
-          avvisi={avvisiEliminazione(deletingPatient)}
-          onConfirm={handleDeleteConfirm}
-          onCancel={() => setDeletingPatient(null)}
-        />
-      )}
+      <AnimatePresence>
+        {deletingPatient && (
+          <DeleteConfirm
+            key="elimina"
+            nome={`${deletingPatient.firstName} ${deletingPatient.lastName}`}
+            avvisi={avvisiEliminazione(deletingPatient)}
+            onConfirm={handleDeleteConfirm}
+            onCancel={() => setDeletingPatient(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   )
 }

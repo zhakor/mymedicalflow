@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Button } from '../../components/ui/Button'
 import { AlertTriangle, X } from 'lucide-react'
+import { Finestra, Pannello } from '../../components/ui/Movimento'
 
 interface DeleteConfirmProps {
   nome: string
@@ -20,11 +21,11 @@ export function DeleteConfirm({ nome, avvisi, onConfirm, onCancel }: DeleteConfi
   }, [onCancel])
 
   return (
-    <div
+    <Finestra
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
       onClick={(e) => { if (e.target === e.currentTarget) onCancel() }}
     >
-      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm border border-gray-100 dark:border-gray-800">
+      <Pannello className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-sm border border-gray-100 dark:border-gray-800">
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800">
           <div className="flex items-center gap-2 text-red-600">
             <AlertTriangle size={18} />
@@ -60,7 +61,7 @@ export function DeleteConfirm({ nome, avvisi, onConfirm, onCancel }: DeleteConfi
             </Button>
           </div>
         </div>
-      </div>
-    </div>
+      </Pannello>
+    </Finestra>
   )
 }

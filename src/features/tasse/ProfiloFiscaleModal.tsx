@@ -11,6 +11,7 @@ import type { AliquoteInps, AnnoFiscale, DatiForfettario, Occupazione, ProfiloFi
 import { ModaleTasse } from './ModaleTasse'
 import type { Modifica } from './ModaleTasse'
 import { importo, MESI, NON_VALIDO, Nota, percento, Riga, Righe } from './parti'
+import { Cambio } from '../../components/ui/Movimento'
 
 type SiNo = 'si' | 'no'
 
@@ -188,223 +189,225 @@ export function ProfiloFiscaleModal({ anno, onClose }: { anno: number; onClose: 
       onIndietro={passo === 1 ? undefined : () => setPasso(passo === 3 ? 2 : 1)}
       onClose={onClose}
     >
-      {passo === 1 ? (
-        <>
-          <Input
-            label="Quando hai aperto la partita IVA?"
-            type="date"
-            value={m.aperturaPiva}
-            onChange={(e) => imposta('aperturaPiva', e.target.value)}
-            error={errori.aperturaPiva}
-          />
-          <Select
-            label="Quale regime fiscale applichi?"
-            value={m.regime}
-            onChange={(e) => imposta('regime', e.target.value as Regime)}
-            error={errori.regime}
-            options={[
-              { value: 'forfettario', label: 'Forfettario' },
-              { value: 'ordinario', label: 'Ordinario' },
-            ]}
-          />
-          {m.regime === 'ordinario' && (
-            <Nota>
-              Nel regime ordinario vedi solo incassi e spese: IRPEF, addizionali, IVA e detrazioni richiedono altri dati e
-              restano al commercialista.
-            </Nota>
-          )}
-          {forfettario && (
+      <Cambio key={passo} x={passo === 1 ? 0 : 16} className="space-y-4">
+        {passo === 1 ? (
+          <>
+            <Input
+              label="Quando hai aperto la partita IVA?"
+              type="date"
+              value={m.aperturaPiva}
+              onChange={(e) => imposta('aperturaPiva', e.target.value)}
+              error={errori.aperturaPiva}
+            />
             <Select
-              label="Previdenza e codice attività"
-              value={m.inquadramento}
-              onChange={(e) => imposta('inquadramento', e.target.value as ProfiloFiscale['inquadramento'])}
-              error={errori.inquadramento}
+              label="Quale regime fiscale applichi?"
+              value={m.regime}
+              onChange={(e) => imposta('regime', e.target.value as Regime)}
+              error={errori.regime}
               options={[
-                { value: 'gestione_separata', label: 'Gestione Separata INPS, coefficiente 78%' },
-                { value: 'altro', label: 'Altra cassa o altro coefficiente' },
+                { value: 'forfettario', label: 'Forfettario' },
+                { value: 'ordinario', label: 'Ordinario' },
               ]}
             />
-          )}
-          <Select
-            label="Hai un altro lavoro o una pensione?"
-            value={m.occupazione}
-            onChange={(e) => imposta('occupazione', e.target.value as Occupazione)}
-            error={errori.occupazione}
-            options={[
-              { value: 'solo_piva', label: 'No, solo partita IVA' },
-              { value: 'dipendente', label: 'Sì, dipendente e partita IVA' },
-              { value: 'pensionato', label: 'Pensione e partita IVA' },
-              { value: 'altra_copertura', label: 'Altra previdenza obbligatoria' },
-            ]}
-          />
-          {m.occupazione === 'dipendente' && (
-            <>
+            {m.regime === 'ordinario' && (
+              <Nota>
+                Nel regime ordinario vedi solo incassi e spese: IRPEF, addizionali, IVA e detrazioni richiedono altri dati e
+                restano al commercialista.
+              </Nota>
+            )}
+            {forfettario && (
               <Select
-                label="A quanto ammonta la tua RAL?"
-                value={m.ral}
-                onChange={(e) => imposta('ral', e.target.value as 'entro' | 'oltre')}
-                error={errori.ral}
+                label="Previdenza e codice attività"
+                value={m.inquadramento}
+                onChange={(e) => imposta('inquadramento', e.target.value as ProfiloFiscale['inquadramento'])}
+                error={errori.inquadramento}
                 options={[
-                  { value: 'entro', label: 'Fino a 35.000 € inclusi' },
-                  { value: 'oltre', label: 'Oltre 35.000 €' },
+                  { value: 'gestione_separata', label: 'Gestione Separata INPS, coefficiente 78%' },
+                  { value: 'altro', label: 'Altra cassa o altro coefficiente' },
                 ]}
               />
-              <Nota>
-                La RAL è solo indicativa. Per il limite del forfettario conta il reddito fiscale da lavoro dipendente e
-                assimilato dell'anno precedente.
-              </Nota>
-            </>
-          )}
-        </>
-      ) : passo === 3 ? (
-        <>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            Scrivi quanto hai già pagato con gli F24 nel {anno}, senza sanzioni e interessi. Lascia vuoto ciò che non hai
-            ancora pagato.
-          </p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {registrati
-              .filter((r) => r.centesimi === 0)
-              .map(({ voce }) => (
-                <Input
-                  key={voce.id}
-                  label={`${etichettaVoce(voce)} (€)`}
-                  inputMode="decimal"
-                  placeholder="0,00"
-                  value={pagati[voce.id] ?? ''}
-                  onChange={(e) => {
-                    setPagati((p) => ({ ...p, [voce.id]: e.target.value }))
-                    setErroriPagati((p) => ({ ...p, [voce.id]: undefined }))
-                  }}
-                  error={erroriPagati[voce.id]}
+            )}
+            <Select
+              label="Hai un altro lavoro o una pensione?"
+              value={m.occupazione}
+              onChange={(e) => imposta('occupazione', e.target.value as Occupazione)}
+              error={errori.occupazione}
+              options={[
+                { value: 'solo_piva', label: 'No, solo partita IVA' },
+                { value: 'dipendente', label: 'Sì, dipendente e partita IVA' },
+                { value: 'pensionato', label: 'Pensione e partita IVA' },
+                { value: 'altra_copertura', label: 'Altra previdenza obbligatoria' },
+              ]}
+            />
+            {m.occupazione === 'dipendente' && (
+              <>
+                <Select
+                  label="A quanto ammonta la tua RAL?"
+                  value={m.ral}
+                  onChange={(e) => imposta('ral', e.target.value as 'entro' | 'oltre')}
+                  error={errori.ral}
+                  options={[
+                    { value: 'entro', label: 'Fino a 35.000 € inclusi' },
+                    { value: 'oltre', label: 'Oltre 35.000 €' },
+                  ]}
                 />
-              ))}
-          </div>
-          {registrati.some((r) => r.centesimi > 0) && (
-            <Righe>
+                <Nota>
+                  La RAL è solo indicativa. Per il limite del forfettario conta il reddito fiscale da lavoro dipendente e
+                  assimilato dell'anno precedente.
+                </Nota>
+              </>
+            )}
+          </>
+        ) : passo === 3 ? (
+          <>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Scrivi quanto hai già pagato con gli F24 nel {anno}, senza sanzioni e interessi. Lascia vuoto ciò che non hai
+              ancora pagato.
+            </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {registrati
-                .filter((r) => r.centesimi > 0)
-                .map(({ voce, centesimi }) => (
-                  <Riga key={voce.id} voce={`${etichettaVoce(voce)}, già registrato`}>
-                    {importo(centesimi)}
-                  </Riga>
+                .filter((r) => r.centesimi === 0)
+                .map(({ voce }) => (
+                  <Input
+                    key={voce.id}
+                    label={`${etichettaVoce(voce)} (€)`}
+                    inputMode="decimal"
+                    placeholder="0,00"
+                    value={pagati[voce.id] ?? ''}
+                    onChange={(e) => {
+                      setPagati((p) => ({ ...p, [voce.id]: e.target.value }))
+                      setErroriPagati((p) => ({ ...p, [voce.id]: undefined }))
+                    }}
+                    error={erroriPagati[voce.id]}
+                  />
                 ))}
-            </Righe>
-          )}
-          <Nota>
-            I contributi INPS pagati nell'anno riducono l'imposta e gli acconti riducono i saldi: se mancano, la stima è più
-            alta del dovuto. Per gli acconti somma le due rate. Li ritrovi in Versamenti, dove puoi correggere importi e
-            date.
-          </Nota>
-        </>
-      ) : (
-        <>
-          <Select
-            label={`Redditi fiscali da lavoro, pensione e assimilati del ${anno - 1}`}
-            value={m.redditiPrecedenti}
-            onChange={(e) => imposta('redditiPrecedenti', e.target.value as 'entro' | 'oltre')}
-            error={errori.redditiPrecedenti}
-            options={[
-              { value: 'entro', label: 'Nessuno, o fino a 35.000 € inclusi' },
-              { value: 'oltre', label: 'Oltre 35.000 €' },
-            ]}
-          />
-          <p className="-mt-2 text-xs text-gray-500 dark:text-gray-400">Somma gli importi di tutte le CU.</p>
-          {m.redditiPrecedenti === 'oltre' && (
+            </div>
+            {registrati.some((r) => r.centesimi > 0) && (
+              <Righe>
+                {registrati
+                  .filter((r) => r.centesimi > 0)
+                  .map(({ voce, centesimi }) => (
+                    <Riga key={voce.id} voce={`${etichettaVoce(voce)}, già registrato`}>
+                      {importo(centesimi)}
+                    </Riga>
+                  ))}
+              </Righe>
+            )}
+            <Nota>
+              I contributi INPS pagati nell'anno riducono l'imposta e gli acconti riducono i saldi: se mancano, la stima è più
+              alta del dovuto. Per gli acconti somma le due rate. Li ritrovi in Versamenti, dove puoi correggere importi e
+              date.
+            </Nota>
+          </>
+        ) : (
+          <>
             <Select
-              label={`Il rapporto di lavoro è finito entro il ${anno - 1}?`}
-              value={m.cessazione}
-              onChange={(e) => imposta('cessazione', e.target.value as SiNo)}
-              error={errori.cessazione}
+              label={`Redditi fiscali da lavoro, pensione e assimilati del ${anno - 1}`}
+              value={m.redditiPrecedenti}
+              onChange={(e) => imposta('redditiPrecedenti', e.target.value as 'entro' | 'oltre')}
+              error={errori.redditiPrecedenti}
               options={[
-                { value: 'si', label: 'Sì, senza nuovi lavori, pensioni o altri rapporti' },
-                { value: 'no', label: 'No, o non ancora verificato' },
+                { value: 'entro', label: 'Nessuno, o fino a 35.000 € inclusi' },
+                { value: 'oltre', label: 'Oltre 35.000 €' },
               ]}
             />
-          )}
-          {!primoAnno && (
+            <p className="-mt-2 text-xs text-gray-500 dark:text-gray-400">Somma gli importi di tutte le CU.</p>
+            {m.redditiPrecedenti === 'oltre' && (
+              <Select
+                label={`Il rapporto di lavoro è finito entro il ${anno - 1}?`}
+                value={m.cessazione}
+                onChange={(e) => imposta('cessazione', e.target.value as SiNo)}
+                error={errori.cessazione}
+                options={[
+                  { value: 'si', label: 'Sì, senza nuovi lavori, pensioni o altri rapporti' },
+                  { value: 'no', label: 'No, o non ancora verificato' },
+                ]}
+              />
+            )}
+            {!primoAnno && (
+              <Select
+                label={`Compensi P.IVA ${anno - 1} ragguagliati ad anno`}
+                value={m.compensiPrecedenti}
+                onChange={(e) => imposta('compensiPrecedenti', e.target.value as 'entro' | 'oltre')}
+                error={errori.compensiPrecedenti}
+                options={[
+                  { value: 'entro', label: 'Fino a 85.000 €' },
+                  { value: 'oltre', label: 'Oltre 85.000 €' },
+                ]}
+              />
+            )}
             <Select
-              label={`Compensi P.IVA ${anno - 1} ragguagliati ad anno`}
-              value={m.compensiPrecedenti}
-              onChange={(e) => imposta('compensiPrecedenti', e.target.value as 'entro' | 'oltre')}
-              error={errori.compensiPrecedenti}
+              label="Lavori soprattutto per datori, ex datori o soggetti collegati?"
+              value={m.prevalenza}
+              onChange={(e) => imposta('prevalenza', e.target.value as DatiForfettario['prevalenza'])}
+              error={errori.prevalenza}
               options={[
-                { value: 'entro', label: 'Fino a 85.000 €' },
-                { value: 'oltre', label: 'Oltre 85.000 €' },
+                { value: 'nessuna', label: 'No, nessuna prevalenza' },
+                { value: 'eccezione', label: "Sì, ma con un'eccezione verificata" },
+                { value: 'anno_precedente', label: `Sì, nel ${anno - 1}: può escludere il ${anno}` },
+                { value: 'anno_corrente', label: `Sì, nel ${anno}: può escludere il ${anno + 1}` },
               ]}
             />
-          )}
-          <Select
-            label="Lavori soprattutto per datori, ex datori o soggetti collegati?"
-            value={m.prevalenza}
-            onChange={(e) => imposta('prevalenza', e.target.value as DatiForfettario['prevalenza'])}
-            error={errori.prevalenza}
-            options={[
-              { value: 'nessuna', label: 'No, nessuna prevalenza' },
-              { value: 'eccezione', label: "Sì, ma con un'eccezione verificata" },
-              { value: 'anno_precedente', label: `Sì, nel ${anno - 1}: può escludere il ${anno}` },
-              { value: 'anno_corrente', label: `Sì, nel ${anno}: può escludere il ${anno + 1}` },
-            ]}
-          />
-          <p className="-mt-2 text-xs text-gray-500 dark:text-gray-400">
-            Contano i datori attuali e quelli dei due anni precedenti.
-          </p>
-          <Select
-            label="Continui un'attività che svolgevi già come dipendente o autonomo?"
-            value={m.prosecuzione}
-            onChange={(e) => imposta('prosecuzione', e.target.value as SiNo)}
-            error={errori.prosecuzione}
-            options={[
-              { value: 'no', label: 'No' },
-              { value: 'si', label: 'Sì, è una mera prosecuzione' },
-            ]}
-          />
-          {m.prosecuzione === 'no' && (
+            <p className="-mt-2 text-xs text-gray-500 dark:text-gray-400">
+              Contano i datori attuali e quelli dei due anni precedenti.
+            </p>
             <Select
-              label="Requisiti per l'aliquota agevolata"
-              value={m.requisiti}
-              onChange={(e) => imposta('requisiti', e.target.value as SiNo)}
-              error={errori.requisiti}
+              label="Continui un'attività che svolgevi già come dipendente o autonomo?"
+              value={m.prosecuzione}
+              onChange={(e) => imposta('prosecuzione', e.target.value as SiNo)}
+              error={errori.prosecuzione}
               options={[
-                { value: 'si', label: '5% · tutti i requisiti verificati' },
-                { value: 'no', label: '15% · non spetta o non verificata' },
+                { value: 'no', label: 'No' },
+                { value: 'si', label: 'Sì, è una mera prosecuzione' },
               ]}
             />
-          )}
-          <MesiCoperti
-            anno={anno}
-            primoMese={primoMese}
-            aliquote={aliquote}
-            valore={m.mesiCoperti}
-            onCambia={(v) => imposta('mesiCoperti', v)}
-            errore={errori.mesiCoperti}
-          />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select
-              label={`Acconti INPS ${anno + 1}`}
-              value={m.accontiInps}
-              onChange={(e) => imposta('accontiInps', e.target.value as DatiForfettario['accontiInps'])}
-              error={errori.accontiInps}
-              options={[
-                { value: 'uguale', label: `Come nel ${anno}` },
-                { value: 'ridotta', label: aliquote ? `Tutto al ${percento(aliquote.ridotta)}` : 'Tutto ad aliquota ridotta' },
-                { value: 'piena', label: aliquote ? `Tutto al ${percento(aliquote.piena)}` : 'Tutto ad aliquota piena' },
-              ]}
+            {m.prosecuzione === 'no' && (
+              <Select
+                label="Requisiti per l'aliquota agevolata"
+                value={m.requisiti}
+                onChange={(e) => imposta('requisiti', e.target.value as SiNo)}
+                error={errori.requisiti}
+                options={[
+                  { value: 'si', label: '5% · tutti i requisiti verificati' },
+                  { value: 'no', label: '15% · non spetta o non verificata' },
+                ]}
+              />
+            )}
+            <MesiCoperti
+              anno={anno}
+              primoMese={primoMese}
+              aliquote={aliquote}
+              valore={m.mesiCoperti}
+              onCambia={(v) => imposta('mesiCoperti', v)}
+              errore={errori.mesiCoperti}
             />
-            <Select
-              label={`Acconti imposta ${anno + 1}`}
-              value={m.accontiImposta}
-              onChange={(e) => imposta('accontiImposta', e.target.value as DatiForfettario['accontiImposta'])}
-              error={errori.accontiImposta}
-              options={[
-                { value: '50_50', label: '50% + 50%' },
-                { value: '40_60', label: '40% + 60%' },
-              ]}
-            />
-          </div>
-          <Nota>Sono verifiche parziali: conferma regime, 5% e acconti con il commercialista.</Nota>
-        </>
-      )}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Select
+                label={`Acconti INPS ${anno + 1}`}
+                value={m.accontiInps}
+                onChange={(e) => imposta('accontiInps', e.target.value as DatiForfettario['accontiInps'])}
+                error={errori.accontiInps}
+                options={[
+                  { value: 'uguale', label: `Come nel ${anno}` },
+                  { value: 'ridotta', label: aliquote ? `Tutto al ${percento(aliquote.ridotta)}` : 'Tutto ad aliquota ridotta' },
+                  { value: 'piena', label: aliquote ? `Tutto al ${percento(aliquote.piena)}` : 'Tutto ad aliquota piena' },
+                ]}
+              />
+              <Select
+                label={`Acconti imposta ${anno + 1}`}
+                value={m.accontiImposta}
+                onChange={(e) => imposta('accontiImposta', e.target.value as DatiForfettario['accontiImposta'])}
+                error={errori.accontiImposta}
+                options={[
+                  { value: '50_50', label: '50% + 50%' },
+                  { value: '40_60', label: '40% + 60%' },
+                ]}
+              />
+            </div>
+            <Nota>Sono verifiche parziali: conferma regime, 5% e acconti con il commercialista.</Nota>
+          </>
+        )}
+      </Cambio>
     </ModaleTasse>
   )
 }

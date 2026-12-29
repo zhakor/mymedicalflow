@@ -26,6 +26,8 @@ import { FatturazioneOffline } from '../../sync/fatturazione'
 import { oggiIso } from '../../lib/esportaFatture'
 import type { DatiSistemaTs } from '../../types/sistemaTs'
 import type { Patient } from '../../types/paziente'
+import { AnimatePresence } from 'motion/react'
+import { Espandibile, Finestra, Pannello } from '../../components/ui/Movimento'
 
 // ─── Template ─────────────────────────────────────────────────────────────────
 let generateDocument: typeof import('../../lib/documentService').generateDocument | null = null
@@ -448,10 +450,10 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
 
   return (
     <>
-      <div
+      <Finestra
         className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
       >
-        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-gray-100 dark:border-gray-800">
+        <Pannello className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-gray-100 dark:border-gray-800">
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800 sticky top-0 bg-white dark:bg-gray-900 z-10">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -735,33 +737,45 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
             )}
 
             {/* Avviso template mancante — solo per cartacea */}
-            {!isElettronica && !canGenerate && (
-              <div className="flex items-start gap-3 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl">
-                <AlertTriangle size={16} className="text-amber-500 flex-shrink-0 mt-0.5" />
-                <p className="text-xs text-amber-700 dark:text-amber-400">
-                  Non è possibile generare la fattura senza un template Word configurato nelle Impostazioni.
-                </p>
-              </div>
-            )}
+            <AnimatePresence initial={false}>
+              {!isElettronica && !canGenerate && (
+                <Espandibile key="aperto" stacco={20}>
+                  <div className="flex items-start gap-3 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl">
+                    <AlertTriangle size={16} className="text-amber-500 flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-amber-700 dark:text-amber-400">
+                      Non è possibile generare la fattura senza un template Word configurato nelle Impostazioni.
+                    </p>
+                  </div>
+                </Espandibile>
+              )}
+            </AnimatePresence>
 
             {/* File generato/allegato pronto — solo cartacea */}
-            {!isElettronica && pendingGeneratedFile && !generateError && (
-              <div className="flex items-start mt-0 gap-3 p-3 bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 rounded-xl">
-                <CheckCircle size={16} className="text-teal-500 flex-shrink-0 mt-0.5" />
-                <p className="text-xs text-teal-700 dark:text-teal-400">
-                  File <strong>{pendingGeneratedFile.fileName}</strong> salvato in{' '}
-                  <strong>{impostazioni.cartellaSalvataggio ?? 'Desktop'}</strong> e allegato alla fattura.
-                </p>
-              </div>
-            )}
+            <AnimatePresence initial={false}>
+              {!isElettronica && pendingGeneratedFile && !generateError && (
+                <Espandibile key="aperto" stacco={20}>
+                  <div className="flex items-start mt-0 gap-3 p-3 bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 rounded-xl">
+                    <CheckCircle size={16} className="text-teal-500 flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-teal-700 dark:text-teal-400">
+                      File <strong>{pendingGeneratedFile.fileName}</strong> salvato in{' '}
+                      <strong>{impostazioni.cartellaSalvataggio ?? 'Desktop'}</strong> e allegato alla fattura.
+                    </p>
+                  </div>
+                </Espandibile>
+              )}
+            </AnimatePresence>
 
             {/* Errore generazione */}
-            {generateError && (
-              <div className="flex items-start gap-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
-                <AlertTriangle size={16} className="text-red-500 flex-shrink-0 mt-0.5" />
-                <p className="text-xs text-red-700 dark:text-red-400">{generateError}</p>
-              </div>
-            )}
+            <AnimatePresence initial={false}>
+              {generateError && (
+                <Espandibile key="aperto" stacco={20}>
+                  <div className="flex items-start gap-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
+                    <AlertTriangle size={16} className="text-red-500 flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-red-700 dark:text-red-400">{generateError}</p>
+                  </div>
+                </Espandibile>
+              )}
+            </AnimatePresence>
 
             {/* Il Sistema TS non compare qui: si trasmette una fattura già
                 emessa, dal menu azioni dell'elenco. Vedi `SistemaTsModal`. */}
@@ -798,17 +812,20 @@ export function FatturaModal({ invoice, templateBase64, onClose, onSaved }: Fatt
               </div>
             </div>
           </form>
-        </div>
-      </div>
+        </Pannello>
+      </Finestra>
 
       {/* Modale omonimi */}
-      {showOmonimoModal && (
-        <PazienteOmonimoModal
-          candidates={omonimoCandidates}
-          onSelect={handlePatientSelected}
-          onClose={() => setShowOmonimoModal(false)}
-        />
-      )}
+      <AnimatePresence>
+        {showOmonimoModal && (
+          <PazienteOmonimoModal
+            key="omonimi"
+            candidates={omonimoCandidates}
+            onSelect={handlePatientSelected}
+            onClose={() => setShowOmonimoModal(false)}
+          />
+        )}
+      </AnimatePresence>
     </>
   )
 }

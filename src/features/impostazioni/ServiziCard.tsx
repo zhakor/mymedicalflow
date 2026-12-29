@@ -12,7 +12,7 @@ import {
   COLORI_SERVIZIO,
   DURATA_OPTIONS,
 } from '../../types/servizio'
-import { Briefcase, Check, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
+import { Check, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 
 interface ServiziCardProps {
   onFeedback: (messaggio: string, tipo?: 'success' | 'error') => void
@@ -178,12 +178,7 @@ export function ServiziCard({ onFeedback }: ServiziCardProps) {
     <Card>
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <Briefcase size={18} className="text-teal-600" />
-            <h3 className="text-base font-semibold text-gray-900 dark:text-white">
-              Servizi
-            </h3>
-          </div>
+          <h3 className="font-semibold text-gray-900 dark:text-white">Servizi</h3>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             Gestisci i servizi che offri. La durata riserva lo spazio in agenda, il
             prezzo serve a confrontare le sedute svolte con l'importo in fattura.
@@ -207,7 +202,7 @@ export function ServiziCard({ onFeedback }: ServiziCardProps) {
             <div
               key={s.id}
               className={clsx(
-                'group flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors',
+                'flex items-center gap-3 rounded-xl border px-4 py-2.5 transition-colors',
                 s.attivo
                   ? 'border-gray-200 dark:border-gray-800'
                   : 'border-dashed border-gray-200 bg-gray-50/50 dark:border-gray-800 dark:bg-gray-800/30',
@@ -235,19 +230,19 @@ export function ServiziCard({ onFeedback }: ServiziCardProps) {
                     <span className="ml-2 text-xs font-normal">(non più proposto)</span>
                   )}
                 </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {s.durataMinuti} minuti ·{' '}
-                  {s.prezzo > 0 ? (
-                    formatEuro(s.prezzo)
-                  ) : (
-                    <span className="text-amber-600 dark:text-amber-400">
-                      prezzo da impostare
-                    </span>
-                  )}
-                </p>
               </div>
+              <span className="w-16 flex-shrink-0 text-right text-sm tabular-nums text-gray-500 dark:text-gray-400">
+                {s.durataMinuti} min
+              </span>
+              <span className="w-24 flex-shrink-0 text-right text-sm font-medium tabular-nums text-gray-900 dark:text-white">
+                {s.prezzo > 0 ? (
+                  formatEuro(s.prezzo)
+                ) : (
+                  <span className="text-amber-600 dark:text-amber-400">Da impostare</span>
+                )}
+              </span>
 
-              <div className="flex flex-shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+              <div className="flex flex-shrink-0 items-center gap-1">
                 <button
                   type="button"
                   onClick={() => apriModifica(s)}

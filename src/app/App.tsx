@@ -27,6 +27,8 @@ import { avviaSincronizzazione, leggiLicenza } from '../lib/cloudService'
 import { leggiVerifica, motivoBlocco, salvaVerifica, valutaVerifica } from '../lib/abbonamentoService'
 import { VerificaAbbonamento } from '../components/layout/VerificaAbbonamento'
 import type { StatoAvvio } from '../types'
+import { AnimatePresence, MotionConfig } from 'motion/react'
+import { Cambio } from '../components/ui/Movimento'
 
 const isTauri = () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 import type { NavRoute } from '../components/layout/Sidebar'
@@ -171,59 +173,6 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [profilo, stato, isProfiloCompleto, copieConfigurate])
 
-  // Le uscite condizionali stanno dopo tutti gli hook: anticiparle
-  // cambierebbe il numero di hook eseguiti tra un render e l'altro.
-  if (erroreAvvio) {
-    return <ErroreAvvio messaggio={erroreAvvio} />
-  }
-
-  if (stato === 'loading') {
-    return <SplashScreen />
-  }
-
-  if (stato === 'recupero-chiave') {
-    return (
-      <RecuperoChiave
-        onRecuperato={() => {
-          setStato('loading')
-          setTentativo((t) => t + 1)
-        }}
-      />
-    )
-  }
-
-  if (stato === 'bloccata') {
-    return (
-      <SchermataBlocco
-        onSbloccata={() => {
-          setStato('loading')
-          setTentativo((t) => t + 1)
-        }}
-      />
-    )
-  }
-
-  if (stato === 'abbonamento') {
-    return (
-      <VerificaAbbonamento
-        motivo={motivoAbbonamento}
-        onVerificato={() => {
-          setMotivoAbbonamento(null)
-          setStato('loading')
-          setTentativo((t) => t + 1)
-        }}
-      />
-    )
-  }
-
-  if (stato === 'setup') {
-    return <SetupPage />
-  }
-
-  if (stato === 'copie') {
-    return <CopieSetupPage onCompletato={() => setStato('ready')} />
-  }
-
   function renderPage() {
     switch (activeRoute) {
       case 'dashboard':
@@ -245,13 +194,80 @@ export default function App() {
     }
   }
 
+  function renderSchermata() {
+    if (erroreAvvio) {
+      return <ErroreAvvio messaggio={erroreAvvio} />
+    }
+
+    if (stato === 'loading') return null
+
+    if (stato === 'recupero-chiave') {
+      return (
+        <RecuperoChiave
+          onRecuperato={() => {
+            setStato('loading')
+            setTentativo((t) => t + 1)
+          }}
+        />
+      )
+    }
+
+    if (stato === 'bloccata') {
+      return (
+        <SchermataBlocco
+          onSbloccata={() => {
+            setStato('loading')
+            setTentativo((t) => t + 1)
+          }}
+        />
+      )
+    }
+
+    if (stato === 'abbonamento') {
+      return (
+        <VerificaAbbonamento
+          motivo={motivoAbbonamento}
+          onVerificato={() => {
+            setMotivoAbbonamento(null)
+            setStato('loading')
+            setTentativo((t) => t + 1)
+          }}
+        />
+      )
+    }
+
+    if (stato === 'setup') {
+      return <SetupPage />
+    }
+
+    if (stato === 'copie') {
+      return <CopieSetupPage onCompletato={() => setStato('ready')} />
+    }
+
+    return (
+      <>
+        <AppLayout activeRoute={activeRoute} onNavigate={setActiveRoute}>
+          <Cambio key={activeRoute}>{renderPage()}</Cambio>
+        </AppLayout>
+        <AggiornamentoModal />
+        <BloccoInattivita />
+      </>
+    )
+  }
+
+  const caricamento = stato === 'loading' && !erroreAvvio
+
   return (
-    <>
-      <AppLayout activeRoute={activeRoute} onNavigate={setActiveRoute}>
-        {renderPage()}
-      </AppLayout>
-      <AggiornamentoModal />
-      <BloccoInattivita />
-    </>
+    <MotionConfig reducedMotion="user">
+      {stato === 'ready' ? (
+        renderSchermata()
+      ) : (
+        <Cambio key={erroreAvvio ? 'errore' : stato} className="h-full">
+          {renderSchermata()}
+        </Cambio>
+      )}
+      {/* La schermata iniziale si dissolve sopra a quella che la segue */}
+      <AnimatePresence>{caricamento && <SplashScreen key="splash" />}</AnimatePresence>
+    </MotionConfig>
   )
 }

@@ -9,6 +9,8 @@ import { fatturaService } from '../../lib/fatturaService'
 import { useTasseStore } from '../../stores/tasseStore'
 import type { DatiFiscali } from '../../types/tasse'
 import { importo } from './parti'
+import { motion } from 'motion/react'
+import { Finestra, pannello, useInerteInUscita } from '../../components/ui/Movimento'
 
 /** Si applica ai dati del momento: nel frattempo può averne portati la sincronizzazione. */
 export type Modifica = (dati: DatiFiscali) => DatiFiscali
@@ -89,8 +91,10 @@ export function ModaleTasse({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] bg-black/40 backdrop-blur-sm">
-      <form
+    <Finestra className="fixed inset-0 z-50 flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] bg-black/40 backdrop-blur-sm">
+      <motion.form
+        ref={useInerteInUscita<HTMLFormElement>()}
+        variants={pannello}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modale-tasse-titolo"
@@ -151,8 +155,8 @@ export function ModaleTasse({
             </Button>
           </div>
         </div>
-      </form>
-    </div>
+      </motion.form>
+    </Finestra>
   )
 }
 

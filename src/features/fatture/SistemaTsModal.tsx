@@ -15,6 +15,8 @@ import { AMBIENTE_TS_LABELS, AMBIENTE_TS_NOTE, ambienteReale } from '../../types
 import type { AmbienteTs, DatiSistemaTs } from '../../types/sistemaTs'
 import type { Invoice } from '../../types/fattura'
 import { AlertTriangle, Check, FileText, ShieldAlert, X } from 'lucide-react'
+import { Espandibile, Finestra, Pannello } from '../../components/ui/Movimento'
+import { AnimatePresence } from 'motion/react'
 
 interface SistemaTsModalProps {
   /** Fattura già salvata: la trasmissione ha bisogno di un identificativo. */
@@ -130,13 +132,13 @@ export function SistemaTsModal({ invoice, onClose, onAggiornato }: SistemaTsModa
   }
 
   return (
-    <div
+    <Finestra
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-gray-100 dark:border-gray-800">
+      <Pannello className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-gray-100 dark:border-gray-800">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800 sticky top-0 bg-white dark:bg-gray-900 z-10">
           <div className="min-w-0">
@@ -212,12 +214,16 @@ export function SistemaTsModal({ invoice, onClose, onAggiornato }: SistemaTsModa
             </p>
           )}
 
-          {errore && (
-            <div className="flex items-start gap-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
-              <AlertTriangle size={16} className="text-red-500 flex-shrink-0 mt-0.5" />
-              <p className="text-xs text-red-700 dark:text-red-400">{errore}</p>
-            </div>
-          )}
+          <AnimatePresence initial={false}>
+            {errore && (
+              <Espandibile key="aperto" stacco={20}>
+                <div className="flex items-start gap-3 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl">
+                  <AlertTriangle size={16} className="text-red-500 flex-shrink-0 mt-0.5" />
+                  <p className="text-xs text-red-700 dark:text-red-400">{errore}</p>
+                </div>
+              </Espandibile>
+            )}
+          </AnimatePresence>
 
           <SistemaTsSection
             dati={dati}
@@ -227,27 +233,35 @@ export function SistemaTsModal({ invoice, onClose, onAggiornato }: SistemaTsModa
             bloccaAttivazione={trasmessa}
           />
 
-          {notaWord && !modificato && (
-            <div
-              role="status"
-              className="flex items-start gap-3 p-3 bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 rounded-xl"
-            >
-              <FileText size={16} className="text-teal-600 dark:text-teal-400 flex-shrink-0 mt-0.5" />
-              <p className="text-xs text-teal-800 dark:text-teal-300">{notaWord}</p>
-            </div>
-          )}
+          <AnimatePresence initial={false}>
+            {notaWord && !modificato && (
+              <Espandibile key="aperto" stacco={20}>
+                <div
+                  role="status"
+                  className="flex items-start gap-3 p-3 bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 rounded-xl"
+                >
+                  <FileText size={16} className="text-teal-600 dark:text-teal-400 flex-shrink-0 mt-0.5" />
+                  <p className="text-xs text-teal-800 dark:text-teal-300">{notaWord}</p>
+                </div>
+              </Espandibile>
+            )}
+          </AnimatePresence>
 
           {/* Le modifiche non salvate non partono: si trasmette ciò che è
               nell'archivio, non ciò che si vede a schermo. */}
-          {modificato && (
-            <div className="flex items-start gap-3 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl">
-              <AlertTriangle size={16} className="text-amber-500 flex-shrink-0 mt-0.5" />
-              <p className="text-xs text-amber-700 dark:text-amber-400">
-                Ci sono modifiche non salvate. Salvale prima di trasmettere: al Sistema TS
-                vanno i dati registrati nell'archivio.
-              </p>
-            </div>
-          )}
+          <AnimatePresence initial={false}>
+            {modificato && (
+              <Espandibile key="aperto" stacco={20}>
+                <div className="flex items-start gap-3 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl">
+                  <AlertTriangle size={16} className="text-amber-500 flex-shrink-0 mt-0.5" />
+                  <p className="text-xs text-amber-700 dark:text-amber-400">
+                    Ci sono modifiche non salvate. Salvale prima di trasmettere: al Sistema TS
+                    vanno i dati registrati nell'archivio.
+                  </p>
+                </div>
+              </Espandibile>
+            )}
+          </AnimatePresence>
 
           {/* Salvare non basta: finché la variazione non parte, il ministero
               conserva i valori vecchi. */}
@@ -287,7 +301,7 @@ export function SistemaTsModal({ invoice, onClose, onAggiornato }: SistemaTsModa
             </Button>
           </div>
         </div>
-      </div>
-    </div>
+      </Pannello>
+    </Finestra>
   )
 }

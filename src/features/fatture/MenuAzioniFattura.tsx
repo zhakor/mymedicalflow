@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom'
 import { Eye, MoreVertical, Pencil, Send, Trash2 } from 'lucide-react'
 import { clsx } from 'clsx'
 import type { Invoice } from '../../types/fattura'
+import { AnimatePresence, motion } from 'motion/react'
+import { ENTRATA, USCITA } from '../../components/ui/Movimento'
 
 /** Distanza fra il bottone e il menu. */
 const SCARTO = 6
@@ -43,7 +45,7 @@ export function MenuAzioniFattura({
   onDelete,
 }: MenuAzioniFatturaProps) {
   const [aperto, setAperto] = useState(false)
-  const [posizione, setPosizione] = useState<{ top: number; right: number } | null>(null)
+  const [posizione, setPosizione] = useState<{ top: number; right: number; sopra: boolean } | null>(null)
   const bottoneRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -53,6 +55,7 @@ export function MenuAzioniFattura({
     setPosizione({
       top: rettangolo.bottom + SCARTO,
       right: window.innerWidth - rettangolo.right,
+      sopra: false,
     })
     setAperto(true)
   }
@@ -61,12 +64,13 @@ export function MenuAzioniFattura({
   // apertura avvenuta: l'altezza dipende dalle voci effettivamente presenti.
   useLayoutEffect(() => {
     if (!aperto || !menuRef.current || !bottoneRef.current) return
-    const menu = menuRef.current.getBoundingClientRect()
-    if (menu.bottom <= window.innerHeight - SCARTO) return
     const bottone = bottoneRef.current.getBoundingClientRect()
+    // Non il rettangolo del menu: mentre si apre è rimpicciolito
+    const altezza = menuRef.current.offsetHeight
+    if (bottone.bottom + SCARTO + altezza <= window.innerHeight - SCARTO) return
     setPosizione((precedente) =>
       precedente
-        ? { ...precedente, top: Math.max(SCARTO, bottone.top - menu.height - SCARTO) }
+        ? { ...precedente, sopra: true, top: Math.max(SCARTO, bottone.top - altezza - SCARTO) }
         : precedente,
     )
   }, [aperto])
@@ -153,42 +157,53 @@ export function MenuAzioniFattura({
         <MoreVertical size={16} />
       </button>
 
-      {aperto &&
-        posizione &&
-        createPortal(
-          <div
-            ref={menuRef}
-            role="menu"
-            style={{ top: posizione.top, right: posizione.right }}
-            className="fixed z-50 min-w-[15rem] py-1.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl"
-          >
-            {voci.map((voce) => (
-              <button
-                key={voce.chiave}
-                type="button"
-                role="menuitem"
-                disabled={voce.disabilitata}
-                title={voce.disabilitata ? voce.motivo : undefined}
-                onClick={() => {
-                  setAperto(false)
-                  voce.onSelect()
-                }}
-                className={clsx(
-                  'w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-left transition-colors',
-                  voce.disabilitata
-                    ? 'text-gray-300 dark:text-gray-600 cursor-not-allowed'
-                    : voce.pericolosa
-                      ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800',
-                )}
-              >
-                <span className="flex-shrink-0">{voce.icona}</span>
-                {voce.etichetta}
-              </button>
-            ))}
-          </div>,
-          document.body,
-        )}
+      {createPortal(
+        <AnimatePresence>
+          {aperto && posizione && (
+            <motion.div
+              key="menu"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1, transition: ENTRATA }}
+              // Mentre esce non si clicca più: la voce scelta parte una volta sola
+              exit={{ opacity: 0, scale: 0.97, pointerEvents: 'none', transition: USCITA }}
+              ref={menuRef}
+              role="menu"
+              style={{
+                top: posizione.top,
+                right: posizione.right,
+                transformOrigin: posizione.sopra ? 'bottom right' : 'top right',
+              }}
+              className="fixed z-50 min-w-[15rem] py-1.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-xl"
+            >
+              {voci.map((voce) => (
+                <button
+                  key={voce.chiave}
+                  type="button"
+                  role="menuitem"
+                  disabled={voce.disabilitata}
+                  title={voce.disabilitata ? voce.motivo : undefined}
+                  onClick={() => {
+                    setAperto(false)
+                    voce.onSelect()
+                  }}
+                  className={clsx(
+                    'w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-left transition-colors',
+                    voce.disabilitata
+                      ? 'text-gray-300 dark:text-gray-600 cursor-not-allowed'
+                      : voce.pericolosa
+                        ? 'text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800',
+                  )}
+                >
+                  <span className="flex-shrink-0">{voce.icona}</span>
+                  {voce.etichetta}
+                </button>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
     </>
   )
 }

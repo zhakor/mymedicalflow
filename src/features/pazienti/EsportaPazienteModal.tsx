@@ -7,6 +7,7 @@ import { avvisiEsportazione, FORMATI } from '../../lib/esportaPaziente'
 import type { FormatoExport } from '../../lib/esportaPaziente'
 import type { Patient } from '../../types/paziente'
 import { Scelta } from '../fatture/EsportaPdfModal'
+import { Finestra, Pannello } from '../../components/ui/Movimento'
 
 /** La copia dei dati di un paziente, da consegnare a chi la chiede. */
 export function EsportaPazienteModal({ paziente, onClose }: { paziente: Patient; onClose: () => void }) {
@@ -38,11 +39,11 @@ export function EsportaPazienteModal({ paziente, onClose }: { paziente: Patient;
   }
 
   return (
-    <div
+    <Finestra
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
       onClick={(e) => { if (e.target === e.currentTarget && !inCorso) onClose() }}
     >
-      <div
+      <Pannello
         role="dialog"
         aria-modal="true"
         aria-labelledby="esporta-paziente-titolo"
@@ -117,7 +118,7 @@ export function EsportaPazienteModal({ paziente, onClose }: { paziente: Patient;
             Esporta
           </Button>
         </div>
-      </div>
-    </div>
+      </Pannello>
+    </Finestra>
   )
 }

@@ -1,11 +1,14 @@
 import { useState } from 'react'
+import { Calculator } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { annoDi, datiAnno } from '../../lib/calcoloTasse'
 import { dataItaliana, oggiIso } from '../../lib/esportaFatture'
 import { useTasseStore } from '../../stores/tasseStore'
 import type { AnnoFiscale, ProfiloFiscale } from '../../types/tasse'
 import { ProfiloFiscaleModal } from './ProfiloFiscaleModal'
-import { Azione, MESI, Riga, Righe, Sezione } from './parti'
+import { MESI, Riga, Righe } from './parti'
+import { RigaImpostazione } from '../impostazioni/RigaImpostazione'
+import { AnimatePresence } from 'motion/react'
 
 export const OCCUPAZIONI: Record<AnnoFiscale['occupazione'], string> = {
   solo_piva: 'Solo partita IVA',
@@ -43,30 +46,31 @@ export function RigheProfilo({ profilo, anno }: { profilo: ProfiloFiscale; anno:
 }
 
 /** Nelle Impostazioni: lo stesso profilo della sezione Tasse. */
-export function ProfiloFiscaleCard() {
+export function RigaProfiloFiscale() {
   const { profilo, anni } = useTasseStore((s) => s.dati)
   const [aperto, setAperto] = useState(false)
   const anno = annoDi(oggiIso())
   const corrente = datiAnno(anno, anni)
 
+  const valore = !profilo
+    ? 'Da configurare: serve alla sezione Tasse per stimare imposta e contributi.'
+    : [
+        corrente && (corrente.regime === 'forfettario' ? 'Forfettario' : 'Ordinario'),
+        corrente && OCCUPAZIONI[corrente.occupazione],
+        `partita IVA dal ${dataItaliana(profilo.aperturaPiva)}`,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+
   return (
-    <Sezione
-      titolo="Profilo fiscale"
-      azione={profilo && <Azione onClick={() => setAperto(true)}>{corrente ? 'Modifica' : `Verifica il ${anno}`}</Azione>}
-    >
-      {profilo ? (
-        <RigheProfilo profilo={profilo} anno={corrente} />
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Serve alla sezione Tasse per stimare imposta e contributi.
-          </p>
-          <Button variant="secondary" size="sm" onClick={() => setAperto(true)}>
-            Configura profilo
-          </Button>
-        </div>
-      )}
-      {aperto && <ProfiloFiscaleModal anno={anno} onClose={() => setAperto(false)} />}
-    </Sezione>
+    <RigaImpostazione icona={<Calculator size={18} />} titolo="Profilo fiscale" valore={valore}>
+      <Button variant="secondary" size="sm" onClick={() => setAperto(true)}>
+        {!profilo ? 'Configura' : corrente ? 'Modifica' : `Verifica il ${anno}`}
+      </Button>
+      {/* Qui dentro e non accanto alla riga: prenderebbe il separatore fra le voci */}
+      <AnimatePresence>
+        {aperto && <ProfiloFiscaleModal key="profilo" anno={anno} onClose={() => setAperto(false)} />}
+      </AnimatePresence>
+    </RigaImpostazione>
   )
 }

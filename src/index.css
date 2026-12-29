@@ -72,7 +72,7 @@
   }
 
   .nav-item-active {
-    @apply bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-400;
+    @apply text-teal-700 dark:text-teal-400;
   }
 }
 

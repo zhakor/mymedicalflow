@@ -3,6 +3,7 @@ import { Button } from '../../components/ui/Button'
 import { AlertTriangle, X } from 'lucide-react'
 import { fatturaService } from '../../lib/fatturaService'
 import type { Invoice } from '../../types/fattura'
+import { Finestra, Pannello } from '../../components/ui/Movimento'
 
 interface DeleteInvoiceConfirmProps {
   invoice: Invoice
@@ -22,11 +23,11 @@ export function DeleteInvoiceConfirm({ invoice, onConfirm, onCancel }: DeleteInv
   }, [onCancel])
 
   return (
-    <div
+    <Finestra
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
       onClick={(e) => { if (e.target === e.currentTarget) onCancel() }}
     >
-      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-800 p-6">
+      <Pannello className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-800 p-6">
         <div className="flex items-start gap-4">
           <div className="w-10 h-10 bg-red-100 dark:bg-red-900/30 rounded-xl flex items-center justify-center text-red-500 flex-shrink-0">
             <AlertTriangle size={20} />
@@ -74,7 +75,7 @@ export function DeleteInvoiceConfirm({ invoice, onConfirm, onCancel }: DeleteInv
             </Button>
           )}
         </div>
-      </div>
-    </div>
+      </Pannello>
+    </Finestra>
   )
 }

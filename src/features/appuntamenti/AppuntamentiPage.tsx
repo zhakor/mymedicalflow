@@ -12,6 +12,8 @@ import { DeleteAppuntamentoConfirm } from './DeleteAppuntamentoConfirm'
 import type { Appointment, AppointmentFilters, AppointmentInput } from '../../types/appuntamento'
 import { CalendarDays, List, Plus } from 'lucide-react'
 import { clsx } from 'clsx'
+import { AnimatePresence, motion } from 'motion/react'
+import { Cambio, ENTRATA, Espandibile } from '../../components/ui/Movimento'
 
 type Vista = 'calendario' | 'elenco'
 
@@ -180,14 +182,21 @@ export function AppuntamentiPage() {
                 onClick={() => setVista(valore)}
                 aria-pressed={vista === valore}
                 className={clsx(
-                  'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+                  'relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
                   vista === valore
-                    ? 'bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400'
+                    ? 'text-teal-700 dark:text-teal-400'
                     : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200',
                 )}
               >
-                <Icona size={15} />
-                {etichetta}
+                {vista === valore && (
+                  <motion.span
+                    layoutId="vista-attiva"
+                    transition={ENTRATA}
+                    className="absolute inset-0 rounded-lg bg-teal-50 dark:bg-teal-900/30"
+                  />
+                )}
+                <Icona size={15} className="relative" />
+                <span className="relative">{etichetta}</span>
               </button>
             ))}
           </div>
@@ -206,23 +215,27 @@ export function AppuntamentiPage() {
       </div>
 
       {/* Feedback */}
-      {feedbackMessage && (
-        <div
-          className={clsx(
-            'px-4 py-3 rounded-xl flex items-center gap-2 text-sm border',
-            feedbackType === 'error'
-              ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400'
-              : 'bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-400',
-          )}
-        >
-          {feedbackMessage}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {feedbackMessage && (
+          <Espandibile key="aperto" stacco={24}>
+            <div
+              className={clsx(
+                'px-4 py-3 rounded-xl flex items-center gap-2 text-sm border',
+                feedbackType === 'error'
+                  ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400'
+                  : 'bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-400',
+              )}
+            >
+              {feedbackMessage}
+            </div>
+          </Espandibile>
+        )}
+      </AnimatePresence>
 
       {vista === 'calendario' ? (
         /* Il mese dà il colpo d'occhio, la colonna a fianco entra nel dettaglio
            della giornata scelta. Sotto il breakpoint si impilano. */
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <Cambio key="calendario" className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <CalendarioMese
             appuntamenti={tuttiAppuntamenti}
             anno={meseVisibile.anno}
@@ -246,9 +259,9 @@ export function AppuntamentiPage() {
             onSposta={(id, ora) => spostaSeLibero(id, giornoSelezionato, ora)}
             onPresenza={(a, stato) => segnaPresenza(a.id, stato)}
           />
-        </div>
+        </Cambio>
       ) : (
-        <>
+        <Cambio key="elenco" className="space-y-6">
           {/* Filtri */}
           <AppuntamentiFilters onSearch={handleSearch} onReset={handleReset} />
 
@@ -261,33 +274,39 @@ export function AppuntamentiPage() {
             onPageChange={setPage}
             onPageSizeChange={setPageSize}
           />
-        </>
+        </Cambio>
       )}
 
       {/* Modal crea/modifica */}
-      {modalOpen && (
-        <AppuntamentoModal
-          appointment={editingAppointment}
-          dataIniziale={giornoSelezionato}
-          oraIniziale={oraProposta}
-          onClose={handleModalClose}
-          onSaved={handleSaved}
-          onSave={handleSave}
-          onGiornoFissoRimosso={(messaggio) => {
-            loadAppointments()
-            showFeedback(messaggio)
-          }}
-        />
-      )}
+      <AnimatePresence>
+        {modalOpen && (
+          <AppuntamentoModal
+            key={editingAppointment?.id ?? 'nuovo'}
+            appointment={editingAppointment}
+            dataIniziale={giornoSelezionato}
+            oraIniziale={oraProposta}
+            onClose={handleModalClose}
+            onSaved={handleSaved}
+            onSave={handleSave}
+            onGiornoFissoRimosso={(messaggio) => {
+              loadAppointments()
+              showFeedback(messaggio)
+            }}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Confirm elimina */}
-      {deletingAppointment && (
-        <DeleteAppuntamentoConfirm
-          appointment={deletingAppointment}
-          onConfirm={handleDeleteConfirm}
-          onCancel={() => setDeletingAppointment(null)}
-        />
-      )}
+      <AnimatePresence>
+        {deletingAppointment && (
+          <DeleteAppuntamentoConfirm
+            key="elimina"
+            appointment={deletingAppointment}
+            onConfirm={handleDeleteConfirm}
+            onCancel={() => setDeletingAppointment(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   )
 }

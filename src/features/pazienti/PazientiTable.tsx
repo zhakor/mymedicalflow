@@ -5,6 +5,7 @@ import type { Patient, PaginatedResult } from '../../types/paziente'
 import { GENDER_LABELS } from '../../types/paziente'
 import { FolderOpen, Pencil, Trash2, ChevronLeft, ChevronRight, Users } from 'lucide-react'
 import { clsx } from 'clsx'
+import { RigaAnimata } from '../../components/ui/Movimento'
 
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50]
 
@@ -87,9 +88,10 @@ export function PazientiTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50 dark:divide-gray-800/60">
-            {data.map((p) => (
-              <tr
+            {data.map((p, i) => (
+              <RigaAnimata
                 key={p.id}
+                indice={i}
                 className="hover:bg-gray-50/60 dark:hover:bg-gray-800/40 transition-colors"
               >
                 <td className="px-4 py-3 font-mono text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">
@@ -147,7 +149,7 @@ export function PazientiTable({
                     </Button>
                   </div>
                 </td>
-              </tr>
+              </RigaAnimata>
             ))}
           </tbody>
         </table>

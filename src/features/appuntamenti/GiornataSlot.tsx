@@ -18,6 +18,8 @@ import {
 } from './trascinamento'
 import type { Appointment, StatoPresenza } from '../../types/appuntamento'
 import { STATO_PRESENZA_DEFAULT } from '../../types/appuntamento'
+import { motion } from 'motion/react'
+import { Cambio, elemento } from '../../components/ui/Movimento'
 
 interface GiornataSlotProps {
   appuntamenti: Appointment[]
@@ -163,7 +165,10 @@ export function GiornataSlot({
   const liberi = slot.filter((s) => s.libero).length
 
   return (
-    <div className="flex flex-col bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
+    <motion.div
+      variants={elemento}
+      className="flex flex-col bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden"
+    >
       {/* Intestazione della giornata */}
       <div className="px-5 py-4 border-b border-gray-100 dark:border-gray-800">
         <h3 className="text-base font-semibold text-gray-900 dark:text-white first-letter:uppercase">
@@ -180,96 +185,98 @@ export function GiornataSlot({
 
       {/* Slot della giornata */}
       <div className="max-h-[520px] overflow-y-auto px-3 py-3">
-        <ul className="space-y-1">
-          {slot.map((s) => (
-            <li key={s.ora} className="flex items-start gap-3">
-              <span className="w-12 flex-shrink-0 pt-2 text-right text-xs font-medium tabular-nums text-gray-400">
-                {s.ora}
-              </span>
+        <Cambio key={giorno} y={6}>
+          <ul className="space-y-1">
+            {slot.map((s) => (
+              <li key={s.ora} className="flex items-start gap-3">
+                <span className="w-12 flex-shrink-0 pt-2 text-right text-xs font-medium tabular-nums text-gray-400">
+                  {s.ora}
+                </span>
 
-              <div className="min-w-0 flex-1">
-                {s.libero ? (
-                  <button
-                    type="button"
-                    onClick={() => onNuovo(s.ora)}
-                    // Solo gli slot liberi accolgono un rilascio: su uno già
-                    // occupato lo spostamento creerebbe la sovrapposizione che
-                    // il resto della schermata serve a evitare.
-                    onDragOver={(e) => {
-                      if (accettaRilascio(e)) setBersaglio(s.ora)
-                    }}
-                    onDragLeave={() =>
-                      setBersaglio((precedente) => (precedente === s.ora ? null : precedente))
-                    }
-                    onDrop={(e) => {
-                      e.preventDefault()
-                      setBersaglio(null)
-                      const id = idTrascinato(e)
-                      if (id) onSposta(id, s.ora)
-                    }}
-                    className={clsx(
-                      'group flex w-full items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-left text-xs transition-colors',
-                      bersaglio === s.ora
-                        ? 'border-teal-500 bg-teal-100 text-teal-800 dark:border-teal-500 dark:bg-teal-900/40 dark:text-teal-300'
-                        : 'border-gray-200 text-gray-400 hover:border-teal-400 hover:bg-teal-50 hover:text-teal-700 dark:border-gray-800 dark:hover:border-teal-700 dark:hover:bg-teal-900/20 dark:hover:text-teal-400',
-                    )}
-                  >
-                    <Plus size={14} className="flex-shrink-0" />
-                    <span
+                <div className="min-w-0 flex-1">
+                  {s.libero ? (
+                    <button
+                      type="button"
+                      onClick={() => onNuovo(s.ora)}
+                      // Solo gli slot liberi accolgono un rilascio: su uno già
+                      // occupato lo spostamento creerebbe la sovrapposizione che
+                      // il resto della schermata serve a evitare.
+                      onDragOver={(e) => {
+                        if (accettaRilascio(e)) setBersaglio(s.ora)
+                      }}
+                      onDragLeave={() =>
+                        setBersaglio((precedente) => (precedente === s.ora ? null : precedente))
+                      }
+                      onDrop={(e) => {
+                        e.preventDefault()
+                        setBersaglio(null)
+                        const id = idTrascinato(e)
+                        if (id) onSposta(id, s.ora)
+                      }}
                       className={clsx(
-                        'transition-opacity',
-                        bersaglio === s.ora ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
+                        'group flex w-full items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-left text-xs transition-colors',
+                        bersaglio === s.ora
+                          ? 'border-teal-500 bg-teal-100 text-teal-800 dark:border-teal-500 dark:bg-teal-900/40 dark:text-teal-300'
+                          : 'border-gray-200 text-gray-400 hover:border-teal-400 hover:bg-teal-50 hover:text-teal-700 dark:border-gray-800 dark:hover:border-teal-700 dark:hover:bg-teal-900/20 dark:hover:text-teal-400',
                       )}
                     >
-                      {bersaglio === s.ora ? `Sposta alle ${s.ora}` : 'Fissa un appuntamento'}
-                    </span>
-                  </button>
-                ) : (
-                  <div className="space-y-1">
-                    {/* Più di uno nello stesso slot: va detto, non nascosto */}
-                    {s.appuntamenti.length > 1 && (
-                      <p className="flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
-                        <TriangleAlert size={13} className="flex-shrink-0" />
-                        {s.appuntamenti.length} appuntamenti sovrapposti
-                      </p>
-                    )}
-                    {s.appuntamenti.map((a) => (
-                      <RigaAppuntamento
-                        key={a.id}
-                        appuntamento={a}
-                        onModifica={onModifica}
-                        onElimina={onElimina}
-                        onPresenza={onPresenza}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+                      <Plus size={14} className="flex-shrink-0" />
+                      <span
+                        className={clsx(
+                          'transition-opacity',
+                          bersaglio === s.ora ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
+                        )}
+                      >
+                        {bersaglio === s.ora ? `Sposta alle ${s.ora}` : 'Fissa un appuntamento'}
+                      </span>
+                    </button>
+                  ) : (
+                    <div className="space-y-1">
+                      {/* Più di uno nello stesso slot: va detto, non nascosto */}
+                      {s.appuntamenti.length > 1 && (
+                        <p className="flex items-center gap-1.5 text-xs font-medium text-amber-600 dark:text-amber-400">
+                          <TriangleAlert size={13} className="flex-shrink-0" />
+                          {s.appuntamenti.length} appuntamenti sovrapposti
+                        </p>
+                      )}
+                      {s.appuntamenti.map((a) => (
+                        <RigaAppuntamento
+                          key={a.id}
+                          appuntamento={a}
+                          onModifica={onModifica}
+                          onElimina={onElimina}
+                          onPresenza={onPresenza}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
 
-        {/* Chi cade fuori dall'orario di lavoro resta comunque visibile */}
-        {fuori.length > 0 && (
-          <div className="mt-4 border-t border-gray-100 pt-3 dark:border-gray-800">
-            <p className="mb-2 flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
-              <Clock size={13} />
-              Fuori orario ({ORA_APERTURA}:00 – {ORA_CHIUSURA}:00)
-            </p>
-            <div className="space-y-1">
-              {fuori.map((a) => (
-                <RigaAppuntamento
-                  key={a.id}
-                  appuntamento={a}
-                  onModifica={onModifica}
-                  onElimina={onElimina}
-                  onPresenza={onPresenza}
-                />
-              ))}
+          {/* Chi cade fuori dall'orario di lavoro resta comunque visibile */}
+          {fuori.length > 0 && (
+            <div className="mt-4 border-t border-gray-100 pt-3 dark:border-gray-800">
+              <p className="mb-2 flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                <Clock size={13} />
+                Fuori orario ({ORA_APERTURA}:00 – {ORA_CHIUSURA}:00)
+              </p>
+              <div className="space-y-1">
+                {fuori.map((a) => (
+                  <RigaAppuntamento
+                    key={a.id}
+                    appuntamento={a}
+                    onModifica={onModifica}
+                    onElimina={onElimina}
+                    onPresenza={onPresenza}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </Cambio>
       </div>
-    </div>
+    </motion.div>
   )
 }

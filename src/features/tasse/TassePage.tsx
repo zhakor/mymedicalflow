@@ -17,6 +17,9 @@ import { OCCUPAZIONI } from './ProfiloFiscaleCard'
 import { ProfiloFiscaleModal } from './ProfiloFiscaleModal'
 import { Calcolo, Profilo, Versamenti } from './Schede'
 import { Avviso, Azione, importo } from './parti'
+import { AnimatePresence } from 'motion/react'
+import { Cambio } from '../../components/ui/Movimento'
+import { Schede } from '../../components/ui/Schede'
 
 const SCHEDE = {
   panoramica: 'Panoramica',
@@ -166,58 +169,48 @@ export function TassePage({ finestre }: { finestre?: [Finestra | null, (f: Fines
 
           <Riepilogo situazione={situazione} incompleto={incassi.senzaData.length > 0} />
 
-          <div role="tablist" aria-label="Sezioni" className="flex flex-wrap gap-x-1 border-b border-gray-200 dark:border-gray-800 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden">
-            {schede.map((s) => (
-              <button
-                key={s}
-                role="tab"
-                aria-selected={scheda === s}
-                onClick={() => setScheda(s)}
-                className={clsx(
-                  'whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors',
-                  scheda === s
-                    ? 'border-teal-600 text-teal-700 dark:text-teal-400'
-                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white',
-                )}
-              >
-                {SCHEDE[s]}
-              </button>
-            ))}
-          </div>
+          <Schede
+            etichetta="Sezioni"
+            schede={schede.map((id) => ({ id, nome: SCHEDE[id] }))}
+            attiva={scheda}
+            onScegli={setScheda}
+          />
 
           <div role="tabpanel">
-            {scheda === 'incassi' ? (
-              <IncassiTab
-                annoSolare={anno}
-                incassi={incassi}
-                anno={scelte}
-                fatture={fatture}
-                onEsterni={() => setFinestra({ tipo: 'esterni' })}
-              />
-            ) : scheda === 'versamenti' ? (
-              <Versamenti
-                situazione={situazione}
-                versamenti={versamenti}
-                onNuovo={() => setFinestra({ tipo: 'versamento', versamento: null })}
-                onModifica={(versamento) => setFinestra({ tipo: 'versamento', versamento })}
-              />
-            ) : !scelte ? (
-              <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
-                Verifica prima i dati del {anno}.
-              </p>
-            ) : scheda === 'panoramica' ? (
-              <Panoramica
-                key={anno}
-                situazione={situazione}
-                anno={scelte}
-                versamenti={versamenti}
-                onFondo={() => setFinestra({ tipo: 'fondo' })}
-              />
-            ) : scheda === 'calcolo' ? (
-              <Calcolo situazione={situazione} anno={scelte} onSpese={() => setFinestra({ tipo: 'spese' })} onAliquote={() => setFinestra({ tipo: 'aliquote' })} />
-            ) : (
-              <Profilo situazione={situazione} profilo={profilo} anno={scelte} onModifica={configura} />
-            )}
+            <Cambio key={scheda}>
+              {scheda === 'incassi' ? (
+                <IncassiTab
+                  annoSolare={anno}
+                  incassi={incassi}
+                  anno={scelte}
+                  fatture={fatture}
+                  onEsterni={() => setFinestra({ tipo: 'esterni' })}
+                />
+              ) : scheda === 'versamenti' ? (
+                <Versamenti
+                  situazione={situazione}
+                  versamenti={versamenti}
+                  onNuovo={() => setFinestra({ tipo: 'versamento', versamento: null })}
+                  onModifica={(versamento) => setFinestra({ tipo: 'versamento', versamento })}
+                />
+              ) : !scelte ? (
+                <p className="py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                  Verifica prima i dati del {anno}.
+                </p>
+              ) : scheda === 'panoramica' ? (
+                <Panoramica
+                  key={anno}
+                  situazione={situazione}
+                  anno={scelte}
+                  versamenti={versamenti}
+                  onFondo={() => setFinestra({ tipo: 'fondo' })}
+                />
+              ) : scheda === 'calcolo' ? (
+                <Calcolo situazione={situazione} anno={scelte} onSpese={() => setFinestra({ tipo: 'spese' })} onAliquote={() => setFinestra({ tipo: 'aliquote' })} />
+              ) : (
+                <Profilo situazione={situazione} profilo={profilo} anno={scelte} onModifica={configura} />
+              )}
+            </Cambio>
           </div>
 
           <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -227,16 +220,18 @@ export function TassePage({ finestre }: { finestre?: [Finestra | null, (f: Fines
         </>
       )}
 
-      {finestra?.tipo === 'profilo' && <ProfiloFiscaleModal anno={anno} onClose={chiudi} />}
-      {finestra?.tipo === 'versamento' && (
-        <VersamentoModal anno={anno} versamento={finestra.versamento} onClose={chiudi} />
-      )}
-      {scelte && finestra?.tipo === 'spese' && <SpeseModal anno={scelte} onClose={chiudi} />}
-      {scelte && finestra?.tipo === 'esterni' && <IncassiEsterniModal anno={scelte} onClose={chiudi} />}
-      {scelte && finestra?.tipo === 'aliquote' && <AliquoteModal anno={scelte} onClose={chiudi} />}
-      {scelte && finestra?.tipo === 'fondo' && (
-        <FondoModal anno={scelte} quotaSuggerita={quotaSuggerita(situazione.stima)} onClose={chiudi} />
-      )}
+      <AnimatePresence>
+        {finestra?.tipo === 'profilo' && <ProfiloFiscaleModal key="ProfiloFiscaleModal" anno={anno} onClose={chiudi} />}
+        {finestra?.tipo === 'versamento' && (
+          <VersamentoModal key="VersamentoModal" anno={anno} versamento={finestra.versamento} onClose={chiudi} />
+        )}
+        {scelte && finestra?.tipo === 'spese' && <SpeseModal key="SpeseModal" anno={scelte} onClose={chiudi} />}
+        {scelte && finestra?.tipo === 'esterni' && <IncassiEsterniModal key="IncassiEsterniModal" anno={scelte} onClose={chiudi} />}
+        {scelte && finestra?.tipo === 'aliquote' && <AliquoteModal key="AliquoteModal" anno={scelte} onClose={chiudi} />}
+        {scelte && finestra?.tipo === 'fondo' && (
+          <FondoModal key="FondoModal" anno={scelte} quotaSuggerita={quotaSuggerita(situazione.stima)} onClose={chiudi} />
+        )}
+      </AnimatePresence>
     </div>
   )
 }

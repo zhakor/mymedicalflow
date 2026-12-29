@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { clsx } from 'clsx'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import {
@@ -14,6 +14,8 @@ import {
 import { servizioService } from '../../lib/servizioService'
 import { accettaRilascio, idTrascinato } from './trascinamento'
 import type { Appointment } from '../../types/appuntamento'
+import { motion } from 'motion/react'
+import { Cambio, elemento } from '../../components/ui/Movimento'
 
 interface CalendarioMeseProps {
   appuntamenti: Appointment[]
@@ -55,6 +57,14 @@ export function CalendarioMese({
     return mappa
   }, [appuntamenti, giorni])
 
+  // Il mese nuovo arriva dal lato verso cui ci si sposta
+  const numeroMese = anno * 12 + mese
+  const mesePrecedente = useRef(numeroMese)
+  const verso = Math.sign(numeroMese - mesePrecedente.current)
+  useEffect(() => {
+    mesePrecedente.current = numeroMese
+  }, [numeroMese])
+
   function spostaMese(delta: number) {
     const d = new Date(anno, mese + delta, 1)
     onCambioMese(d.getFullYear(), d.getMonth())
@@ -67,7 +77,10 @@ export function CalendarioMese({
   }
 
   return (
-    <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
+    <motion.div
+      variants={elemento}
+      className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden"
+    >
       {/* Intestazione: mese e navigazione */}
       <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-gray-100 dark:border-gray-800">
         <h3 className="text-base font-semibold text-gray-900 dark:text-white capitalize">
@@ -113,7 +126,7 @@ export function CalendarioMese({
       </div>
 
       {/* Griglia del mese */}
-      <div className="grid grid-cols-7">
+      <Cambio key={numeroMese} x={verso * 24} className="grid grid-cols-7">
         {giorni.map((chiave) => {
           const delGiorno = perGiorno.get(chiave) ?? []
           const nelMese = stessoMese(chiave, anno, mese)
@@ -186,7 +199,7 @@ export function CalendarioMese({
             </button>
           )
         })}
-      </div>
-    </div>
+      </Cambio>
+    </motion.div>
   )
 }

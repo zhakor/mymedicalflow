@@ -1,0 +1,8 @@
+/* Riscontro alla pressione dei bottoni, come sul telefono (che ha già il suo e
+   non carica questo file). `scale` e non `transform`: si somma ai bottoni che
+   il transform lo usano per la posizione. */
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled):active {
+    scale: 0.97;
+  }
+}

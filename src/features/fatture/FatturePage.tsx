@@ -12,6 +12,8 @@ import type { Invoice, InvoiceFilters } from '../../types/fattura'
 import { downloadDocx } from '../../lib/documentService'
 import { FileDown, Plus } from 'lucide-react'
 import { clsx } from 'clsx'
+import { AnimatePresence } from 'motion/react'
+import { Espandibile } from '../../components/ui/Movimento'
 
 export function FatturePage() {
   const {
@@ -138,18 +140,22 @@ export function FatturePage() {
       </div>
 
       {/* Feedback */}
-      {feedbackMessage && (
-        <div
-          className={clsx(
-            'px-4 py-3 rounded-xl flex items-center gap-2 text-sm border',
-            feedbackType === 'error'
-              ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400'
-              : 'bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-400',
-          )}
-        >
-          {feedbackMessage}
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {feedbackMessage && (
+          <Espandibile key="aperto" stacco={24}>
+            <div
+              className={clsx(
+                'px-4 py-3 rounded-xl flex items-center gap-2 text-sm border',
+                feedbackType === 'error'
+                  ? 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400'
+                  : 'bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-400',
+              )}
+            >
+              {feedbackMessage}
+            </div>
+          </Espandibile>
+        )}
+      </AnimatePresence>
 
       {/* Filtri */}
       <FattureFilters onSearch={handleSearch} onReset={handleReset} />
@@ -167,45 +173,57 @@ export function FatturePage() {
       />
 
       {/* Modale creazione/modifica */}
-      {modalOpen && (
-        <FatturaModal
-          invoice={editingInvoice}
-          templateBase64={templateBase64}
-          onClose={handleModalClose}
-          onSaved={handleSaved}
-        />
-      )}
+      <AnimatePresence>
+        {modalOpen && (
+          <FatturaModal
+            key={editingInvoice?.id ?? 'nuova'}
+            invoice={editingInvoice}
+            templateBase64={templateBase64}
+            onClose={handleModalClose}
+            onSaved={handleSaved}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Trasmissione al Sistema TS di una fattura già emessa */}
-      {sistemaTsInvoice && (
-        <SistemaTsModal
-          invoice={sistemaTsInvoice}
-          onClose={() => setSistemaTsInvoice(null)}
-          onAggiornato={loadInvoices}
-        />
-      )}
+      <AnimatePresence>
+        {sistemaTsInvoice && (
+          <SistemaTsModal
+            key={sistemaTsInvoice.id}
+            invoice={sistemaTsInvoice}
+            onClose={() => setSistemaTsInvoice(null)}
+            onAggiornato={loadInvoices}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Export in PDF */}
-      {esportaOpen && (
-        <EsportaPdfModal
-          filtri={query.filters}
-          filtriAttivi={hasActiveFilters()}
-          onClose={() => setEsportaOpen(false)}
-          onEsportato={(message) => {
-            setEsportaOpen(false)
-            showFeedback(message)
-          }}
-        />
-      )}
+      <AnimatePresence>
+        {esportaOpen && (
+          <EsportaPdfModal
+            key="esporta"
+            filtri={query.filters}
+            filtriAttivi={hasActiveFilters()}
+            onClose={() => setEsportaOpen(false)}
+            onEsportato={(message) => {
+              setEsportaOpen(false)
+              showFeedback(message)
+            }}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Conferma cancellazione */}
-      {deletingInvoice && (
-        <DeleteInvoiceConfirm
-          invoice={deletingInvoice}
-          onConfirm={handleDeleteConfirm}
-          onCancel={() => setDeletingInvoice(null)}
-        />
-      )}
+      <AnimatePresence>
+        {deletingInvoice && (
+          <DeleteInvoiceConfirm
+            key="elimina"
+            invoice={deletingInvoice}
+            onConfirm={handleDeleteConfirm}
+            onCancel={() => setDeletingInvoice(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   )
 }

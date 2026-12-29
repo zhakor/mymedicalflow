@@ -5,6 +5,7 @@ import { dataDaChiave } from '../../lib/agendaService'
 import { giornoFissoService } from '../../lib/giornoFissoService'
 import type { Patient } from '../../types/paziente'
 import { WEEKDAY_LABELS } from '../../types/paziente'
+import { Finestra, Pannello } from '../../components/ui/Movimento'
 
 interface RimuoviGiornoFissoConfirmProps {
   patient: Patient
@@ -48,13 +49,13 @@ export function RimuoviGiornoFissoConfirm({
   }
 
   return (
-    <div
+    <Finestra
       className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onAnnulla()
       }}
     >
-      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-800 p-6">
+      <Pannello className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-800 p-6">
         <div className="flex items-start gap-4">
           <div className="w-10 h-10 bg-amber-100 dark:bg-amber-900/30 rounded-xl flex items-center justify-center text-amber-600 flex-shrink-0">
             <Repeat size={20} />
@@ -112,7 +113,7 @@ export function RimuoviGiornoFissoConfirm({
             Rimuovi
           </Button>
         </div>
-      </div>
-    </div>
+      </Pannello>
+    </Finestra>
   )
 }

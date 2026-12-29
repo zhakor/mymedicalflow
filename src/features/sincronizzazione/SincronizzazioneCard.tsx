@@ -144,7 +144,7 @@ export function SincronizzazioneCard({ onFeedback }: SincronizzazioneCardProps) 
               <Smartphone size={18} className="flex-shrink-0 mt-0.5" />
               <p>
                 Sul telefono accedi con lo stesso account Google. Per aprire l'archivio ti servirà il{' '}
-                <strong>codice di recupero</strong>, che trovi qui sotto in «Copie di sicurezza».
+                <strong>codice di recupero</strong>, che trovi nella scheda «Sicurezza e copie».
               </p>
             </div>
           )}

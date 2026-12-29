@@ -15,6 +15,8 @@ import { iconaWhite, iconaBlue, logoBlu, logoBianco } from '../../assets/logos'
 import { useProfiloStore } from '../../stores/profiloStore'
 import { useBloccoStore } from '../../stores/bloccoStore'
 import { versioneApp } from '../../lib/updaterService'
+import { motion } from 'motion/react'
+import { ENTRATA } from '../ui/Movimento'
 
 export type NavRoute =
   | 'dashboard'
@@ -108,13 +110,26 @@ export function Sidebar({ activeRoute, onNavigate, collapsed }: SidebarProps) {
               onMouseLeave={collapsed ? () => setTooltip(null) : undefined}
               className={clsx(
                 collapsed
-                  ? 'flex items-center justify-center w-full p-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 hover:text-teal-700 dark:hover:text-teal-400 transition-all duration-200 cursor-pointer'
-                  : 'nav-item w-full text-left',
+                  ? 'relative flex items-center justify-center w-full p-3 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 hover:text-teal-700 dark:hover:text-teal-400 transition-all duration-200 cursor-pointer'
+                  : 'relative nav-item w-full text-left',
                 activeRoute === item.id && 'nav-item-active',
               )}
             >
-              {icon}
-              {!collapsed && <span>{item.label}</span>}
+              {activeRoute === item.id && (
+                <motion.span
+                  layoutId="voce-attiva"
+                  // Si sposta solo cambiando pagina, non mentre la barra si comprime
+                  layoutDependency={activeRoute}
+                  transition={ENTRATA}
+                  className="absolute inset-0 rounded-xl bg-teal-50 dark:bg-teal-900/30"
+                />
+              )}
+              <span className="relative flex-shrink-0">{icon}</span>
+              {!collapsed && (
+                <motion.span className="relative" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={ENTRATA}>
+                  {item.label}
+                </motion.span>
+              )}
             </button>
           )
         })}
@@ -122,13 +137,17 @@ export function Sidebar({ activeRoute, onNavigate, collapsed }: SidebarProps) {
 
       {/* Tooltip fixed — outside sidebar to avoid overflow */}
       {collapsed && tooltip && (
-        <div
+        <motion.div
+          key={tooltip.label}
+          initial={{ opacity: 0, x: -6 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={ENTRATA}
           className="pointer-events-none fixed z-[200] whitespace-nowrap rounded-lg bg-gray-900 dark:bg-gray-700 px-2.5 py-1.5 text-xs font-medium text-white shadow-lg"
-          style={{ left: '4.5rem', top: tooltip.y, transform: 'translateY(-50%)' }}
+          style={{ left: '4.5rem', top: tooltip.y, y: '-50%' }}
         >
           <span className="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-gray-900 dark:border-r-gray-700" />
           {tooltip.label}
-        </div>
+        </motion.div>
       )}
 
       {/* Footer sidebar */}

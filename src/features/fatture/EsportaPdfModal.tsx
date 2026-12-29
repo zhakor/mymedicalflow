@@ -8,6 +8,7 @@ import { impostazioniService } from '../../lib/impostazioniService'
 import { profiloService } from '../../lib/profiloService'
 import { esportaPdf } from '../../lib/reportFatture'
 import type { InvoiceFilters } from '../../types/fattura'
+import { Finestra, Pannello } from '../../components/ui/Movimento'
 
 interface EsportaPdfModalProps {
   /** Filtri applicati alla tabella, non quelli ancora da confermare. */
@@ -67,11 +68,11 @@ export function EsportaPdfModal({ filtri, filtriAttivi, onClose, onEsportato }: 
   }
 
   return (
-    <div
+    <Finestra
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
       onClick={(e) => { if (e.target === e.currentTarget && !inCorso) onClose() }}
     >
-      <div
+      <Pannello
         role="dialog"
         aria-modal="true"
         aria-labelledby="esporta-pdf-titolo"
@@ -168,8 +169,8 @@ export function EsportaPdfModal({ filtri, filtriAttivi, onClose, onEsportato }: 
             Esporta PDF
           </Button>
         </div>
-      </div>
-    </div>
+      </Pannello>
+    </Finestra>
   )
 }
 

@@ -3,11 +3,21 @@
  * Mostrata brevemente mentre l'app inizializza lo stato.
  */
 import { iconaWhite } from '../../assets/logos'
+import { motion } from 'motion/react'
+import { ENTRATA_AMPIA, USCITA_AMPIA } from '../ui/Movimento'
 
 export function SplashScreen() {
   return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-teal-50 to-gray-100 dark:from-gray-950 dark:to-gray-900">
-      <div className="flex flex-col items-center gap-6">
+    <motion.div
+      exit={{ opacity: 0, transition: USCITA_AMPIA }}
+      className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-gradient-to-br from-teal-50 to-gray-100 dark:from-gray-950 dark:to-gray-900"
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.94 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={ENTRATA_AMPIA}
+        className="flex flex-col items-center gap-6"
+      >
         {/* Logo */}
         <div className="w-20 h-20 bg-teal-600 rounded-2xl flex items-center justify-center shadow-lg">
           <img src={iconaWhite} alt="MyMedicalFlow" className="w-12 h-12 object-contain" />
@@ -32,7 +42,7 @@ export function SplashScreen() {
             />
           ))}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   )
 }

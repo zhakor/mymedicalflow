@@ -1,10 +1,7 @@
 import { CalendarDays, FileText, Pencil, Smartphone, Trash2, UserPlus, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useNotificheStore, type Notifica } from '../../stores/notificheStore'
-
-/** Curve di iOS, come nell'app sul telefono: decisa in entrata, rapida in uscita. */
-const ENTRATA = [0.22, 1, 0.36, 1] as const
-const USCITA = [0.4, 0, 1, 1] as const
+import { ENTRATA_AMPIA, USCITA_AMPIA } from '../ui/Movimento'
 
 const ICONA: Record<Notifica['tipo'], typeof FileText> = {
   paziente: UserPlus,
@@ -26,8 +23,8 @@ export function NotificheTelefono() {
             layout
             // Entra da destra verso sinistra, esce da sinistra verso destra
             initial={{ x: '115%', opacity: 0 }}
-            animate={{ x: 0, opacity: 1, transition: { duration: 0.38, ease: ENTRATA } }}
-            exit={{ x: '115%', opacity: 0, transition: { duration: 0.28, ease: USCITA } }}
+            animate={{ x: 0, opacity: 1, transition: ENTRATA_AMPIA }}
+            exit={{ x: '115%', opacity: 0, transition: USCITA_AMPIA }}
             className="pointer-events-auto flex items-start gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-lg dark:border-gray-700 dark:bg-gray-900"
           >
             <span

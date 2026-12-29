@@ -4,6 +4,8 @@ import { calcolaScadenze, quota, terminiSaldo } from '../../lib/calcoloTasse'
 import type { Situazione, Stima } from '../../lib/calcoloTasse'
 import type { AnnoFiscale, Versamento } from '../../types/tasse'
 import { Azione, importo, Nota, Riga, Righe, Sezione } from './parti'
+import { motion, useReducedMotionConfig } from 'motion/react'
+import { ENTRATA_AMPIA } from '../../components/ui/Movimento'
 
 /** Validati per daltonismo e contrasto su fondo chiaro e scuro. */
 const COLORI = { netto: '#0d9488', inps: '#3b82f6', imposta: '#d97706', spese: '#8b5cf6' }
@@ -78,6 +80,7 @@ function Ciambella({
   const visibili = voci.filter((v) => v.valore > 0)
   const spazio = visibili.length > 1 ? 1.5 : 0
   let inizio = 0
+  const ridotto = useReducedMotionConfig()
   return (
     <svg
       viewBox="0 0 104 104"
@@ -90,7 +93,7 @@ function Ciambella({
           const arco = (v.valore / totale) * giro
           const lungo = Math.max(arco - spazio, 0.5)
           const cerchio = (
-            <circle
+            <motion.circle
               key={v.nome}
               cx="52"
               cy="52"
@@ -98,11 +101,13 @@ function Ciambella({
               fill="none"
               stroke={v.colore}
               strokeWidth="13"
-              strokeDasharray={`${lungo} ${giro - lungo}`}
               strokeDashoffset={-inizio}
+              initial={ridotto ? false : { strokeDasharray: `0 ${giro}` }}
+              animate={{ strokeDasharray: `${lungo} ${giro - lungo}` }}
+              transition={ENTRATA_AMPIA}
             >
               <title>{`${v.nome}: ${importo(v.valore)} (${parte(v.valore)})`}</title>
-            </circle>
+            </motion.circle>
           )
           inizio += arco
           return cerchio
@@ -141,7 +146,12 @@ function Fondo({ situazione, anno, onFondo }: { situazione: Situazione; anno: An
         aria-valuemax={100}
         className="my-4 h-2 overflow-hidden rounded-full bg-teal-100 dark:bg-teal-900/40"
       >
-        <div className="h-full rounded-full bg-teal-600" style={{ width: `${riempito}%` }} />
+        <motion.div
+          className="h-full rounded-full bg-teal-600"
+          initial={{ width: 0 }}
+          animate={{ width: `${riempito}%` }}
+          transition={ENTRATA_AMPIA}
+        />
       </div>
       <Righe>
         <Riga voce="Già accantonato">{importo(anno.accantonato)}</Riga>

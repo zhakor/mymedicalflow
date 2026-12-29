@@ -9,6 +9,7 @@ import type { Invoice, PaginatedInvoices } from '../../types/fattura'
 import { INVOICE_STATUS_LABELS, INVOICE_TYPE_LABELS } from '../../types/fattura'
 import { FileText, ChevronLeft, ChevronRight } from 'lucide-react'
 import { clsx } from 'clsx'
+import { RigaAnimata } from '../../components/ui/Movimento'
 
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50]
 
@@ -108,9 +109,10 @@ export function FattureTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-50 dark:divide-gray-800/60">
-            {data.map((inv) => (
-              <tr
+            {data.map((inv, i) => (
+              <RigaAnimata
                 key={inv.id}
+                indice={i}
                 className={clsx(
                   'transition-colors',
                   inv.status === 'in_attesa'
@@ -186,7 +188,7 @@ export function FattureTable({
                     />
                   </div>
                 </td>
-              </tr>
+              </RigaAnimata>
             ))}
           </tbody>
         </table>

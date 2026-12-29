@@ -18,6 +18,8 @@ import { MAX_RIPETIZIONI } from '../../lib/appuntamentoService'
 import { RimuoviGiornoFissoConfirm } from './RimuoviGiornoFissoConfirm'
 import { X, Users } from 'lucide-react'
 import { clsx } from 'clsx'
+import { AnimatePresence } from 'motion/react'
+import { Espandibile, Finestra, Pannello } from '../../components/ui/Movimento'
 
 interface PazienteModalProps {
   patient?: Patient | null   // se presente → modalità modifica
@@ -160,10 +162,10 @@ export function PazienteModal({ patient, onClose, onSaved }: PazienteModalProps)
   }
 
   return (
-    <div
+    <Finestra
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
     >
-      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-gray-100 dark:border-gray-800">
+      <Pannello className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-gray-100 dark:border-gray-800">
         {/* Header modale */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 dark:border-gray-800 sticky top-0 bg-white dark:bg-gray-900 z-10">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
@@ -329,96 +331,100 @@ export function PazienteModal({ patient, onClose, onSaved }: PazienteModalProps)
           </button>
 
           {/* Sezione tutore */}
-          {form.developmentalAge && (
-            <div className="bg-teal-50/50 dark:bg-teal-900/10 border border-teal-100 dark:border-teal-800/50 rounded-xl p-4 space-y-4">
-              <p className="text-xs font-semibold text-teal-700 dark:text-teal-400 uppercase tracking-wide">
-                Dati tutore
-              </p>
-              <div className="grid grid-cols-2 gap-4">
-                <Input
-                  label="Nome tutore"
-                  required
-                  value={form.guardianFirstName}
-                  onChange={(e) => set('guardianFirstName', e.target.value)}
-                  error={errors.guardianFirstName}
-                />
-                <Input
-                  label="Cognome tutore"
-                  required
-                  value={form.guardianLastName}
-                  onChange={(e) => set('guardianLastName', e.target.value)}
-                  error={errors.guardianLastName}
-                />
-                <Input
-                  label="Codice fiscale tutore"
-                  placeholder="Es. RSSMRA80A01H501U"
-                  value={form.guardianFiscalCode}
-                  onChange={(e) => set('guardianFiscalCode', e.target.value.toUpperCase())}
-                  className="uppercase"
-                  error={errors.guardianFiscalCode}
-                />
-                <Input
-                  label="Cellulare tutore"
-                  required
-                  placeholder="Es. 3331234567"
-                  value={form.guardianPhone}
-                  onChange={(e) => set('guardianPhone', e.target.value)}
-                  error={errors.guardianPhone}
-                />
-                <Select
-                  label="Sesso tutore"
-                  options={GENDER_OPTIONS}
-                  value={form.guardianGender}
-                  onChange={(e) => set('guardianGender', e.target.value)}
-                />
-                <Input
-                  label="Data di nascita tutore"
-                  type="date"
-                  value={form.guardianBirthDate}
-                  onChange={(e) => set('guardianBirthDate', e.target.value)}
-                  error={errors.guardianBirthDate}
-                />
-              </div>
-
-              {/* Residenza tutore */}
-              <div>
-                <p className="text-xs font-semibold text-teal-600 dark:text-teal-500 uppercase tracking-wide mb-3">
-                  Residenza tutore
-                </p>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="col-span-2">
+          <AnimatePresence initial={false}>
+            {form.developmentalAge && (
+              <Espandibile key="aperto" stacco={20}>
+                <div className="bg-teal-50/50 dark:bg-teal-900/10 border border-teal-100 dark:border-teal-800/50 rounded-xl p-4 space-y-4">
+                  <p className="text-xs font-semibold text-teal-700 dark:text-teal-400 uppercase tracking-wide">
+                    Dati tutore
+                  </p>
+                  <div className="grid grid-cols-2 gap-4">
                     <Input
-                      label="Indirizzo"
-                      placeholder="Es. Via Roma 12"
-                      value={form.guardianAddress}
-                      onChange={(e) => set('guardianAddress', e.target.value)}
+                      label="Nome tutore"
+                      required
+                      value={form.guardianFirstName}
+                      onChange={(e) => set('guardianFirstName', e.target.value)}
+                      error={errors.guardianFirstName}
+                    />
+                    <Input
+                      label="Cognome tutore"
+                      required
+                      value={form.guardianLastName}
+                      onChange={(e) => set('guardianLastName', e.target.value)}
+                      error={errors.guardianLastName}
+                    />
+                    <Input
+                      label="Codice fiscale tutore"
+                      placeholder="Es. RSSMRA80A01H501U"
+                      value={form.guardianFiscalCode}
+                      onChange={(e) => set('guardianFiscalCode', e.target.value.toUpperCase())}
+                      className="uppercase"
+                      error={errors.guardianFiscalCode}
+                    />
+                    <Input
+                      label="Cellulare tutore"
+                      required
+                      placeholder="Es. 3331234567"
+                      value={form.guardianPhone}
+                      onChange={(e) => set('guardianPhone', e.target.value)}
+                      error={errors.guardianPhone}
+                    />
+                    <Select
+                      label="Sesso tutore"
+                      options={GENDER_OPTIONS}
+                      value={form.guardianGender}
+                      onChange={(e) => set('guardianGender', e.target.value)}
+                    />
+                    <Input
+                      label="Data di nascita tutore"
+                      type="date"
+                      value={form.guardianBirthDate}
+                      onChange={(e) => set('guardianBirthDate', e.target.value)}
+                      error={errors.guardianBirthDate}
                     />
                   </div>
-                  <Input
-                    label="CAP"
-                    placeholder="Es. 20100"
-                    inputMode="numeric"
-                    maxLength={5}
-                    value={form.guardianPostalCode}
-                    onChange={(e) => set('guardianPostalCode', e.target.value.replace(/\D/g, '').slice(0, 5))}
-                  />
-                  <Input
-                    label="Città"
-                    placeholder="Es. Milano"
-                    value={form.guardianCity}
-                    onChange={(e) => set('guardianCity', e.target.value)}
-                  />
-                  <Input
-                    label="Provincia"
-                    placeholder="Es. MI"
-                    maxLength={2}
-                    value={form.guardianProvince}
-                    onChange={(e) => set('guardianProvince', e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
-                  />
+
+                  {/* Residenza tutore */}
+                  <div>
+                    <p className="text-xs font-semibold text-teal-600 dark:text-teal-500 uppercase tracking-wide mb-3">
+                      Residenza tutore
+                    </p>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="col-span-2">
+                        <Input
+                          label="Indirizzo"
+                          placeholder="Es. Via Roma 12"
+                          value={form.guardianAddress}
+                          onChange={(e) => set('guardianAddress', e.target.value)}
+                        />
+                      </div>
+                      <Input
+                        label="CAP"
+                        placeholder="Es. 20100"
+                        inputMode="numeric"
+                        maxLength={5}
+                        value={form.guardianPostalCode}
+                        onChange={(e) => set('guardianPostalCode', e.target.value.replace(/\D/g, '').slice(0, 5))}
+                      />
+                      <Input
+                        label="Città"
+                        placeholder="Es. Milano"
+                        value={form.guardianCity}
+                        onChange={(e) => set('guardianCity', e.target.value)}
+                      />
+                      <Input
+                        label="Provincia"
+                        placeholder="Es. MI"
+                        maxLength={2}
+                        value={form.guardianProvince}
+                        onChange={(e) => set('guardianProvince', e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
+                      />
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-          )}
+              </Espandibile>
+            )}
+          </AnimatePresence>
 
           {/* Giorno fisso */}
           <div>
@@ -460,74 +466,82 @@ export function PazienteModal({ patient, onClose, onSaved }: PazienteModalProps)
             {fixedSlotError && <p className="text-sm text-red-500 mt-1">{fixedSlotError}</p>}
 
             {/* Serie in calendario: giorno fisso nuovo, cambiato o ancora senza appuntamenti */}
-            {proponiSerie && slotDelForm && (
-              <div className="mt-4 rounded-xl border border-teal-100 dark:border-teal-900 bg-teal-50/50 dark:bg-teal-900/10 p-4 space-y-3">
-                <label className="flex items-start gap-2.5 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={creaSerie}
-                    onChange={(e) => setCreaSerie(e.target.checked)}
-                    className="w-4 h-4 mt-0.5 rounded border-gray-300 dark:border-gray-600 text-teal-600 focus:ring-teal-500 cursor-pointer"
-                  />
-                  <span className="text-sm text-gray-700 dark:text-gray-300">
-                    Crea gli appuntamenti in calendario ogni{' '}
-                    <span className="font-medium">
-                      {WEEKDAY_LABELS[slotDelForm.weekday].toLowerCase()} alle {slotDelForm.time}
-                    </span>
-                    , dal {dataBreve(primaData)}
-                  </span>
-                </label>
-                {slotNuovo && giornoFissoSalvato && (
-                  <p className="text-xs text-amber-600 dark:text-amber-400 ml-6">
-                    Gli appuntamenti del giorno fisso precedente restano: per toglierli usa
-                    &quot;Rimuovi giorno fisso&quot; prima di cambiarlo.
-                  </p>
-                )}
-                {creaSerie && (
-                  <div className="ml-6 space-y-2">
-                    <div className="grid grid-cols-2 gap-4">
-                      <Select
-                        label="Servizio"
-                        required
-                        options={opzioniServizio}
-                        value={serieServizio}
-                        onChange={(e) => { setSerieServizio(e.target.value); setSerieErrore(null) }}
-                        error={serieErrore ?? undefined}
+            <AnimatePresence initial={false}>
+              {proponiSerie && slotDelForm && (
+                <Espandibile key="aperto" stacco={16}>
+                  <div className="rounded-xl border border-teal-100 dark:border-teal-900 bg-teal-50/50 dark:bg-teal-900/10 p-4 space-y-3">
+                    <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={creaSerie}
+                        onChange={(e) => setCreaSerie(e.target.checked)}
+                        className="w-4 h-4 mt-0.5 rounded border-gray-300 dark:border-gray-600 text-teal-600 focus:ring-teal-500 cursor-pointer"
                       />
-                      <Input
-                        label="Fino al"
-                        type="date"
-                        min={primaData}
-                        max={spostaGiorni(primaData, 7 * (MAX_RIPETIZIONI - 1))}
-                        value={finoEffettivo}
-                        onChange={(e) => setSerieFino(e.target.value)}
-                      />
-                    </div>
-                    {pianoSerie && (
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {pianoSerie.date.length > 0 ? (
-                          <>
-                            Verranno creati{' '}
-                            <span className="font-semibold text-gray-700 dark:text-gray-300">
-                              {pianoSerie.date.length} appuntament{pianoSerie.date.length === 1 ? 'o' : 'i'}
-                            </span>{' '}
-                            al salvataggio.
-                          </>
-                        ) : (
-                          'Nessuna settimana libera nel periodo scelto.'
-                        )}
-                        {pianoSerie.occupate.length > 0 && (
-                          <span className="block text-amber-600 dark:text-amber-400 mt-0.5">
-                            Saltat{pianoSerie.occupate.length === 1 ? 'o' : 'i'} per orario occupato:{' '}
-                            {pianoSerie.occupate.map(dataBreve).join(', ')}
-                          </span>
-                        )}
+                      <span className="text-sm text-gray-700 dark:text-gray-300">
+                        Crea gli appuntamenti in calendario ogni{' '}
+                        <span className="font-medium">
+                          {WEEKDAY_LABELS[slotDelForm.weekday].toLowerCase()} alle {slotDelForm.time}
+                        </span>
+                        , dal {dataBreve(primaData)}
+                      </span>
+                    </label>
+                    {slotNuovo && giornoFissoSalvato && (
+                      <p className="text-xs text-amber-600 dark:text-amber-400 ml-6">
+                        Gli appuntamenti del giorno fisso precedente restano: per toglierli usa
+                        &quot;Rimuovi giorno fisso&quot; prima di cambiarlo.
                       </p>
                     )}
+                    <AnimatePresence initial={false}>
+                      {creaSerie && (
+                        <Espandibile key="aperto" stacco={12}>
+                          <div className="ml-6 space-y-2">
+                            <div className="grid grid-cols-2 gap-4">
+                              <Select
+                                label="Servizio"
+                                required
+                                options={opzioniServizio}
+                                value={serieServizio}
+                                onChange={(e) => { setSerieServizio(e.target.value); setSerieErrore(null) }}
+                                error={serieErrore ?? undefined}
+                              />
+                              <Input
+                                label="Fino al"
+                                type="date"
+                                min={primaData}
+                                max={spostaGiorni(primaData, 7 * (MAX_RIPETIZIONI - 1))}
+                                value={finoEffettivo}
+                                onChange={(e) => setSerieFino(e.target.value)}
+                              />
+                            </div>
+                            {pianoSerie && (
+                              <p className="text-xs text-gray-500 dark:text-gray-400">
+                                {pianoSerie.date.length > 0 ? (
+                                  <>
+                                    Verranno creati{' '}
+                                    <span className="font-semibold text-gray-700 dark:text-gray-300">
+                                      {pianoSerie.date.length} appuntament{pianoSerie.date.length === 1 ? 'o' : 'i'}
+                                    </span>{' '}
+                                    al salvataggio.
+                                  </>
+                                ) : (
+                                  'Nessuna settimana libera nel periodo scelto.'
+                                )}
+                                {pianoSerie.occupate.length > 0 && (
+                                  <span className="block text-amber-600 dark:text-amber-400 mt-0.5">
+                                    Saltat{pianoSerie.occupate.length === 1 ? 'o' : 'i'} per orario occupato:{' '}
+                                    {pianoSerie.occupate.map(dataBreve).join(', ')}
+                                  </span>
+                                )}
+                              </p>
+                            )}
+                          </div>
+                        </Espandibile>
+                      )}
+                    </AnimatePresence>
                   </div>
-                )}
-              </div>
-            )}
+                </Espandibile>
+              )}
+            </AnimatePresence>
           </div>
 
           {/* Note */}
@@ -554,16 +568,19 @@ export function PazienteModal({ patient, onClose, onSaved }: PazienteModalProps)
             </Button>
           </div>
         </form>
-      </div>
+      </Pannello>
 
       {/* Conferma rimozione giorno fisso */}
-      {rimuoviAperto && patient && giornoFissoSalvato && (
-        <RimuoviGiornoFissoConfirm
-          patient={{ ...patient, fixedSlot: giornoFissoSalvato }}
-          onRimosso={handleGiornoFissoRimosso}
-          onAnnulla={() => setRimuoviAperto(false)}
-        />
-      )}
-    </div>
+      <AnimatePresence>
+        {rimuoviAperto && patient && giornoFissoSalvato && (
+          <RimuoviGiornoFissoConfirm
+            key="giorno-fisso"
+            patient={{ ...patient, fixedSlot: giornoFissoSalvato }}
+            onRimosso={handleGiornoFissoRimosso}
+            onAnnulla={() => setRimuoviAperto(false)}
+          />
+        )}
+      </AnimatePresence>
+    </Finestra>
   )
 }

@@ -3,6 +3,7 @@ import { Button } from '../../components/ui/Button'
 import { AlertTriangle, X } from 'lucide-react'
 import type { Appointment } from '../../types/appuntamento'
 import { servizioService } from '../../lib/servizioService'
+import { Finestra, Pannello } from '../../components/ui/Movimento'
 
 interface DeleteAppuntamentoConfirmProps {
   appointment: Appointment
@@ -29,13 +30,13 @@ export function DeleteAppuntamentoConfirm({
   }, [onCancel])
 
   return (
-    <div
+    <Finestra
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel()
       }}
     >
-      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-800 p-6">
+      <Pannello className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-800 p-6">
         <div className="flex items-start gap-4">
           <div className="w-10 h-10 bg-red-100 dark:bg-red-900/30 rounded-xl flex items-center justify-center text-red-500 flex-shrink-0">
             <AlertTriangle size={20} />
@@ -78,7 +79,7 @@ export function DeleteAppuntamentoConfirm({
             Elimina
           </Button>
         </div>
-      </div>
-    </div>
+      </Pannello>
+    </Finestra>
   )
 }

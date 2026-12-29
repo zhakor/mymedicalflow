@@ -120,7 +120,7 @@ export function SenzaArchivio() {
     <Bloccato icona={<Monitor size={30} />} titolo="Configura prima dal PC">
       <p>Su questo Google Drive non c'è ancora l'archivio di MyMedicalFlow.</p>
       <p>
-        Sul PC dello studio apri <strong>Impostazioni → App mobile e sincronizzazione</strong> e completa la configurazione,
+        Sul PC dello studio apri <strong>Impostazioni → Telefono</strong> e completa la configurazione,
         poi riapri l'app.
       </p>
     </Bloccato>
@@ -149,7 +149,7 @@ export function CodiceRecupero() {
     <Bloccato icona={<KeyRound size={30} />} titolo="Codice di recupero">
       <p>
         L'archivio dello studio è su Drive. Per aprirlo inserisci il codice di recupero: lo trovi sul PC in{' '}
-        <strong>Impostazioni → Copie di sicurezza</strong>.
+        <strong>Impostazioni → Sicurezza e copie</strong>.
       </p>
       <form onSubmit={apri} className="pt-2 text-left">
         <input

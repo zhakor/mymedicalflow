@@ -27,6 +27,8 @@ import {
 } from './appuntamentoValidation'
 import type { AppointmentFormErrors } from './appuntamentoValidation'
 import { Calendar, CircleAlert, Repeat, TriangleAlert, X } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
+import { Espandibile, Finestra, Pannello } from '../../components/ui/Movimento'
 
 /** Settimane proposte per una nuova serie, circa tre mesi. */
 const SETTIMANE_PROPOSTE = 12
@@ -361,10 +363,10 @@ export function AppuntamentoModal({
 
   return (
     <>
-      <div
+      <Finestra
         className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
       >
-        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-lg flex flex-col border border-gray-100 dark:border-gray-800 max-h-[90vh]">
+        <Pannello className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-lg flex flex-col border border-gray-100 dark:border-gray-800 max-h-[90vh]">
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
             <div className="flex items-center gap-2">
@@ -517,39 +519,43 @@ export function AppuntamentoModal({
                           </span>
                         </span>
                       </label>
-                      {ripeti && (
-                        <div className="ml-6 space-y-2">
-                          <Input
-                            label="Fino al"
-                            type="date"
-                            min={spostaGiorni(form.appointmentDate, 7)}
-                            max={spostaGiorni(form.appointmentDate, 7 * MAX_RIPETIZIONI)}
-                            value={ripetiFino}
-                            onChange={(e) => setRipetiFino(e.target.value)}
-                          />
-                          {pianoSerie && (
-                            <p className="text-xs text-gray-500 dark:text-gray-400">
-                              {pianoSerie.date.length > 0 ? (
-                                <>
-                                  Oltre a questo, verranno creati{' '}
-                                  <span className="font-semibold text-gray-700 dark:text-gray-300">
-                                    {pianoSerie.date.length} appuntament{pianoSerie.date.length === 1 ? 'o' : 'i'}
-                                  </span>
-                                  .
-                                </>
-                              ) : (
-                                'Nessuna settimana libera nel periodo scelto.'
+                      <AnimatePresence initial={false}>
+                        {ripeti && (
+                          <Espandibile key="aperto" stacco={8}>
+                            <div className="ml-6 space-y-2">
+                              <Input
+                                label="Fino al"
+                                type="date"
+                                min={spostaGiorni(form.appointmentDate, 7)}
+                                max={spostaGiorni(form.appointmentDate, 7 * MAX_RIPETIZIONI)}
+                                value={ripetiFino}
+                                onChange={(e) => setRipetiFino(e.target.value)}
+                              />
+                              {pianoSerie && (
+                                <p className="text-xs text-gray-500 dark:text-gray-400">
+                                  {pianoSerie.date.length > 0 ? (
+                                    <>
+                                      Oltre a questo, verranno creati{' '}
+                                      <span className="font-semibold text-gray-700 dark:text-gray-300">
+                                        {pianoSerie.date.length} appuntament{pianoSerie.date.length === 1 ? 'o' : 'i'}
+                                      </span>
+                                      .
+                                    </>
+                                  ) : (
+                                    'Nessuna settimana libera nel periodo scelto.'
+                                  )}
+                                  {pianoSerie.occupate.length > 0 && (
+                                    <span className="block text-amber-600 dark:text-amber-400 mt-0.5">
+                                      Saltat{pianoSerie.occupate.length === 1 ? 'o' : 'i'} per orario occupato:{' '}
+                                      {pianoSerie.occupate.map(dataBreve).join(', ')}
+                                    </span>
+                                  )}
+                                </p>
                               )}
-                              {pianoSerie.occupate.length > 0 && (
-                                <span className="block text-amber-600 dark:text-amber-400 mt-0.5">
-                                  Saltat{pianoSerie.occupate.length === 1 ? 'o' : 'i'} per orario occupato:{' '}
-                                  {pianoSerie.occupate.map(dataBreve).join(', ')}
-                                </span>
-                              )}
-                            </p>
-                          )}
-                        </div>
-                      )}
+                            </div>
+                          </Espandibile>
+                        )}
+                      </AnimatePresence>
                     </div>
                   )}
 
@@ -598,26 +604,32 @@ export function AppuntamentoModal({
               </Button>
             </div>
           </form>
-        </div>
-      </div>
+        </Pannello>
+      </Finestra>
 
       {/* Conferma rimozione giorno fisso */}
-      {rimuoviGiornoFisso && pazienteCollegato?.fixedSlot && (
-        <RimuoviGiornoFissoConfirm
-          patient={pazienteCollegato}
-          onRimosso={handleGiornoFissoRimosso}
-          onAnnulla={() => setRimuoviGiornoFisso(false)}
-        />
-      )}
+      <AnimatePresence>
+        {rimuoviGiornoFisso && pazienteCollegato?.fixedSlot && (
+          <RimuoviGiornoFissoConfirm
+            key="giorno-fisso"
+            patient={pazienteCollegato}
+            onRimosso={handleGiornoFissoRimosso}
+            onAnnulla={() => setRimuoviGiornoFisso(false)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Modal omonimi */}
-      {showOmonimoModal && (
-        <PazienteOmonimoModal
-          candidates={omonimoCandidates}
-          onSelect={handlePatientSelected}
-          onClose={() => setShowOmonimoModal(false)}
-        />
-      )}
+      <AnimatePresence>
+        {showOmonimoModal && (
+          <PazienteOmonimoModal
+            key="omonimi"
+            candidates={omonimoCandidates}
+            onSelect={handlePatientSelected}
+            onClose={() => setShowOmonimoModal(false)}
+          />
+        )}
+      </AnimatePresence>
     </>
   )
 }

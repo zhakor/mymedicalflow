@@ -26,7 +26,7 @@ export function IndicatoreSincronizzazione() {
           ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400'
           : 'bg-white dark:bg-gray-900 border-gray-100 dark:border-gray-800 text-gray-400',
       )}
-      title="Sincronizzazione con l'app sul telefono (Impostazioni → App mobile e sincronizzazione)"
+      title="Sincronizzazione con l'app sul telefono (Impostazioni → Telefono)"
     >
       {voce.icona}
       <span>{voce.testo}</span>

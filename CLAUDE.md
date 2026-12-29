@@ -35,7 +35,9 @@ src/
   app/          → App.tsx: avvio, stati iniziali, router
   pages/        → una pagina per voce di menu, più SetupPage e CopieSetupPage
   features/     → interfaccia per area (fatture, pazienti, appuntamenti, tasse, blocco, backup, ...)
-  components/   → layout/ e ui/ (Button, Input, Select, Card, Badge)
+  components/   → layout/ e ui/ (Button, Input, Select, Card, Badge, Schede, Movimento)
+                  Animazioni: solo i componenti e i tempi di ui/Movimento.tsx; ogni finestra
+                  usa Finestra + Pannello dentro AnimatePresence, così in uscita non si riclicca
   lib/          → servizi e calcoli, con i test accanto (*.test.ts)
   stores/       → store Zustand
   sync/         → motore di sincronizzazione, fusione a tre vie, Drive, Firestore, numerazione

@@ -15,6 +15,8 @@ import {
   validaSePresente,
   validaCodiceFiscale,
 } from '../lib/validazioni'
+import { AnimatePresence } from 'motion/react'
+import { Espandibile } from '../components/ui/Movimento'
 
 interface Errori {
   professione?: string
@@ -130,12 +132,16 @@ export function ProfiloPage() {
       </div>
 
       {/* Feedback salvataggio */}
-      {feedbackSalvataggio && (
-        <div className="bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 rounded-xl px-4 py-3 flex items-center gap-2 text-teal-700 dark:text-teal-400 text-sm">
-          <Check size={16} />
-          Profilo salvato con successo.
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {feedbackSalvataggio && (
+          <Espandibile key="aperto" stacco={24}>
+            <div className="bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 rounded-xl px-4 py-3 flex items-center gap-2 text-teal-700 dark:text-teal-400 text-sm">
+              <Check size={16} />
+              Profilo salvato con successo.
+            </div>
+          </Espandibile>
+        )}
+      </AnimatePresence>
 
       <Card>
         <div className="flex items-start gap-6">

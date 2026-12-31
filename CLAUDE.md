@@ -47,7 +47,7 @@ src-tauri/src/
   crypto.rs, secure_store.rs → chiave, archivio cifrato, copie
   blocco.rs, google.rs, stampa.rs
   sistema_ts/   → SOAP, XML, cifratura dei campi, credenziali, simulazione
-docs/           → CR_SINCRONIZZAZIONE_MOBILE.md, TASSE.md: decisioni, limiti e fonti
+docs/           → CR_SINCRONIZZAZIONE_MOBILE.md, TASSE.md, ANALISI_LINGUAGGIO.md (proposta): decisioni, limiti e fonti
 ```
 
 ## Avvio del desktop

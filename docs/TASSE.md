@@ -36,7 +36,7 @@ Il prototipo interattivo citato nella richiesta non era allegato: la sezione è 
 - La configurazione chiede anche previdenza e coefficiente: con un'altra cassa la stima si sospende.
 - I mesi coperti si scelgono uno a uno e la risposta è obbligatoria, anche se è «Nessuno».
 - Un anno nuovo vale subito con i dati dell'anno prima (`datiAnno`), senza configurarlo: un avviso lo dice finché non lo si salva. Se l'altra previdenza era attiva a dicembre copre tutti i mesi, altrimenti nessuno. Spese, altri incassi e fondo ripartono da zero. Superare i limiti l'anno prima non cambia da solo le risposte: l'avviso compare nell'anno in cui si superano.
-- `regimeAllaData`, usato per la natura IVA del Sistema TS, non segue questa regola: vuole un anno salvato.
+- `regimeAllaData`, usato per la natura IVA del Sistema TS, segue la stessa regola: un anno non salvato vale come quello prima.
 - Dopo il primo anno di attività la configurazione chiede gli F24 già pagati nell'anno: saldo dell'anno prima e acconti di quello in corso, INPS e imposta. Senza, chi inizia a usare l'app ad attività avviata vede imposta e saldi troppo alti. Diventano normali versamenti, datati alla scadenza ordinaria (30 giugno e 30 novembre) o a oggi se non è ancora passata; una voce già presente in Versamenti non si chiede di nuovo.
 - Correggere profilo, spese, altri incassi o versamenti che cambiano un anno chiuso mostra prima e dopo, e chiede conferma. Per le date di pagamento mancanti si vede quanto si aggiunge a ogni anno. Modificare una singola fattura dalla pagina Fatture **non** passa dall'anteprima.
 - Le scadenze tolgono i versamenti già registrati. La maggiorazione si calcola su ciò che resta, separatamente per imposta e INPS.

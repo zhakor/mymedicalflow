@@ -69,7 +69,7 @@ docs/           → CR_SINCRONIZZAZIONE_MOBILE.md, TASSE.md: decisioni, limiti e
 
 - Due serie di numeri per anno: `3/2026` le cartacee, `3E/2026` le elettroniche. La serie si legge dal numero (`leggiNumeroFattura`), non dal tipo: le elettroniche emesse prima della separazione non hanno la `E` e non si rinumerano.
 - `issueDate` identifica la fattura: è la data sul Word (`[data_odierna]`) e la data del documento inviato. `dataPagamento` decide l'anno fiscale (principio di cassa).
-- Natura IVA dal regime dell'anno della fattura (`tasseService.regimeAllaData`): N2.2 forfettario, N4 ordinario. Aliquota e natura sono due campi, almeno uno obbligatorio; compilati entrambi si inviano entrambi, per scelta del committente, anche se il tracciato li dichiara alternativi (`xs:choice`, scarto S054).
+- Natura IVA dal regime dell'anno della fattura (`tasseService.regimeAllaData`; un anno non ancora salvato segue quello prima): N2.2 forfettario, N4 ordinario. Aliquota e natura sono due campi, almeno uno obbligatorio; compilati entrambi si inviano entrambi, per scelta del committente, anche se il tracciato li dichiara alternativi (`xs:choice`, scarto S054).
 - Il bollo si somma alla prestazione nella stessa voce `SP`: non è una voce a parte.
 - Se un documento è sul Sistema TS lo dice `presenteSulSistemaTs` (ultima operazione riuscita), non lo stato: dopo una variazione fallita lo stato è `errore`, ma il documento è ancora là.
 - Una fattura presente sul Sistema TS non si elimina. Il telefono non trasmette.

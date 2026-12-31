@@ -118,7 +118,9 @@ describe('natura IVA', () => {
     storageService.set('anniFiscali', [{ id: '2025', regime: 'ordinario' }, { id: '2026', regime: 'forfettario' }])
     expect(tasseService.regimeAllaData('2025-12-31')).toBe('ordinario')
     expect(tasseService.regimeAllaData('2026-01-01')).toBe('forfettario')
-    expect(tasseService.regimeAllaData('2027-01-01')).toBeUndefined()
+    // Il 2027 non è ancora salvato: vale il 2026, come nella pagina Tasse
+    expect(tasseService.regimeAllaData('2027-01-01')).toBe('forfettario')
+    expect(tasseService.regimeAllaData('2024-12-31')).toBeUndefined()
   })
 })
 

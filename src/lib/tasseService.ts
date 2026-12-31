@@ -1,3 +1,4 @@
+import { datiAnno } from './calcoloTasse'
 import { flushStorage, storageService } from './storageService'
 import type { AnnoFiscale, DatiFiscali, ProfiloFiscale, Regime, Versamento } from '../types/tasse'
 
@@ -17,9 +18,9 @@ export const tasseService = {
     }
   },
 
-  /** Regime dell'anno di una data AAAA-MM-GG, se quell'anno è stato configurato. */
+  /** Regime dell'anno di una data AAAA-MM-GG. Un anno non ancora salvato segue quello prima, come in Tasse. */
   regimeAllaData(data: string): Regime | undefined {
-    return tasseService.leggi().anni.find((a) => a.id === data.slice(0, 4))?.regime
+    return datiAnno(Number(data.slice(0, 4)), tasseService.leggi().anni)?.regime
   },
 
   /** Scrive solo ciò che cambia e attende il disco: se fallisce, l'errore arriva a chi salva. */
